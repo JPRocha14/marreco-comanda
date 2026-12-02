@@ -22,7 +22,7 @@ export interface Conta {
 }
 
 export interface Comanda {
-  id: string; numero: number; qrToken: string; mesa: number; cliente: string; telefoneFinal: string;
+  id: string; numero: number; qrToken: string; mesa: number; cliente: string; telefoneFinal: string; telefone: string | null;
   perfil: Perfil; pessoas: number; taxaPct: number; qtdPedidos: number; conta: Conta;
   /** true quando já foi paga por inteiro: ler o cartão de novo permite cadastrar outro cliente */
   quitada: boolean;

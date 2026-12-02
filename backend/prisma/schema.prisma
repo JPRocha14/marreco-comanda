@@ -46,6 +46,7 @@ model Comanda {
   mesa              Int
   clienteNome       String
   telefoneFinal     String
+  telefone          String?
   perfilId          String
   perfil            Perfil    @relation(fields: [perfilId], references: [id])
   pessoas           Int       @default(1)

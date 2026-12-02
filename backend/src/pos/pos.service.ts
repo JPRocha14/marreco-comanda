@@ -58,6 +58,7 @@ export class PosService {
       mesa: comanda.mesa,
       cliente: comanda.clienteNome,
       telefoneFinal: comanda.telefoneFinal,
+      telefone: comanda.telefone,
       perfil: { id: comanda.perfil.id, nome: comanda.perfil.nome, precoCents: comanda.perfil.precoCents },
       pessoas: comanda.pessoas,
       taxaPct: comanda.taxaServicoPct,
@@ -101,7 +102,7 @@ export class PosService {
         await tx.comanda.update({ where: { id: atual.id }, data: { encerradaEm: new Date(), qrToken: `${atual.qrToken}-enc-${atual.id.slice(0, 8)}` } });
       }
       const nova = await tx.comanda.create({
-        data: { numero, qrToken: token, mesa, clienteNome: nome, telefoneFinal: digitos.slice(-4), perfilId: perfil.id, pessoas },
+        data: { numero, qrToken: token, mesa, clienteNome: nome, telefoneFinal: digitos.slice(-4), telefone: digitos, perfilId: perfil.id, pessoas },
       });
       await this.eventos.registrar({ tipo: 'comanda_cadastrada', comandaId: nova.id, mesa, tela: 'atendente', dados: { numero, perfilId: perfil.id, pessoas } }, tx);
       return nova.id;

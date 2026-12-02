@@ -52,6 +52,6 @@ Logo, ☰ à esquerda da busca, busca de produtos, Aa (tamanho do texto, claro/e
 - `sdk/` — SDK TypeScript (`@marreco/pos-sdk`) do atendente: cadastro, leitura de cartão (QR ou número), pessoas, pedidos, conta e pagamento. Sem tela.
 - `/maquineta` — app web que simula a maquineta e usa o SDK.
 - Cartão físico: número na frente; o QR atrás deve apontar para `PUBLIC_URL/c/c-<número>` (ex.: `/c/c-12`). O cliente entra com os 4 últimos dígitos do celular cadastrado.
-- Só os 4 últimos dígitos do celular são guardados.
+- O celular completo é guardado no cadastro (o cliente continua validando com os 4 últimos dígitos).
 - Pagamento: crédito, débito, Pix ou dinheiro; conta toda, partes iguais ou por itens; serviço de 10% pode ser retirado. Cartão quitado é liberado quando lido de novo para um novo cadastro.
 - Rodar a migration: `npx prisma migrate deploy` (no Render é automático).
