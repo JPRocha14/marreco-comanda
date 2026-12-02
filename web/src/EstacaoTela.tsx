@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { api, ErroApi, TicketView, useAtualizando } from './api';
+import { Confirmacao } from './Confirmacao';
 import { Esqueleto } from './Esqueleto';
 import { cronometro, hora } from './format';
 import { cor, raio, sombra } from './theme';
@@ -15,6 +16,7 @@ export function EstacaoTela({ estacao }: { estacao: Estacao }) {
   const [aviso, setAviso] = useState<string | null>(null);
   const [agora, setAgora] = useState(Date.now());
   const [cancelando, setCancelando] = useState<string | null>(null);
+  const [pendente, setPendente] = useState<{ id: string; qtd: number; nome: string } | null>(null);
   const [aberto, setAberto] = useState<string | null>(null);
   const [sel, setSel] = useState<Record<string, number>>({});
   useEffect(() => {
@@ -165,7 +167,7 @@ export function EstacaoTela({ estacao }: { estacao: Estacao }) {
                                 <Pressable onPress={() => setSel((x) => ({ ...x, [i.id]: Math.min(ativa, n + 1) }))} style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: cor.linha, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: cor.tinta, fontWeight: '800' }}>+</Text></Pressable>
                               </View>
                             ) : null}
-                            <Pressable onPress={() => cancelarItem(i.id, n)} style={{ backgroundColor: cor.erroSuave, borderRadius: 8, paddingVertical: 5, paddingHorizontal: 12 }}>
+                            <Pressable onPress={() => setPendente({ id: i.id, qtd: n, nome: i.nome })} style={{ backgroundColor: cor.erroSuave, borderRadius: 8, paddingVertical: 5, paddingHorizontal: 12 }}>
                               <Text style={{ color: cor.erroTexto, fontWeight: '600', fontSize: 13 }}>{ativa > 1 ? `Cancelar ${n}` : 'Cancelar item'}</Text>
                             </Pressable>
                           </View>
@@ -182,6 +184,15 @@ export function EstacaoTela({ estacao }: { estacao: Estacao }) {
           </Pressable>
         </Pressable>
       </Modal>
+      <Confirmacao
+        aberto={!!pendente}
+        titulo="Cancelar item?"
+        texto={pendente ? `Deseja realmente cancelar ${pendente.qtd}× ${pendente.nome}? O cliente verá o item como cancelado e ele sairá da conta.` : ''}
+        sim="Sim, cancelar"
+        voltar="Voltar"
+        aoConfirmar={() => { const p = pendente; setPendente(null); if (p) cancelarItem(p.id, p.qtd); }}
+        aoFechar={() => setPendente(null)}
+      />
       {estacao === 'cozinha' ? (
         <Pressable onPress={reiniciar} style={{ padding: 12, alignItems: 'center' }}>
           <Text style={{ color: cor.suave, textDecorationLine: 'underline' }}>Reiniciar demo</Text>
