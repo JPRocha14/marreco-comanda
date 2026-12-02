@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useWindowDimensions, LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, View } from 'react-native';
 import { api, CardapioResp, ErroApi, EstadoComanda, ItemCardapio, useAtualizando } from '../src/api';
+import { Aviso } from '../src/Aviso';
 import { Carrossel } from '../src/Carrossel';
 import { Link } from 'expo-router';
 import { Esqueleto } from '../src/Esqueleto';
@@ -253,6 +254,7 @@ export default function Cardapio() {
           ) : (
             <>
               <View onLayout={aoMedir(RODIZIO)}>
+                <Aviso />
                 <View style={{ margin: 12, padding: 16, borderRadius: raio, backgroundColor: cor.primaria }}>
                   <Text style={{ color: '#fff', fontSize: 20, fontWeight: '900' }}>{dados.rodizio.nome}</Text>
                   <Text style={{ color: '#E8EDE9', marginTop: 4 }}>{brl(dados.rodizio.precoCents)} {t('rodizioInfo')}</Text>
