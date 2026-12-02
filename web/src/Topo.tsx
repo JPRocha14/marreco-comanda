@@ -32,7 +32,7 @@ export function useCompartilhar(aoCopiar?: () => void) {
   };
 }
 
-const caixa = () => ({ height: 44, minWidth: 44, paddingHorizontal: 8, borderRadius: 12, borderWidth: 1, borderColor: cor.linha, backgroundColor: cor.cartao, alignItems: 'center' as const, justifyContent: 'center' as const, flexDirection: 'row' as const, gap: 6 });
+const caixa = (c = false) => ({ height: c ? 40 : 44, minWidth: c ? 38 : 44, paddingHorizontal: c ? 6 : 8, borderRadius: 12, borderWidth: 1, borderColor: cor.linha, backgroundColor: cor.cartao, alignItems: 'center' as const, justifyContent: 'center' as const, flexDirection: 'row' as const, gap: 6 });
 
 /** Cabeçalho igual ao do cardápio oficial. Única diferença pedida: ☰ à esquerda da busca. */
 export function Topo({ busca, setBusca, abrirMenu }: { busca: string; setBusca: (s: string) => void; abrirMenu: () => void }) {
@@ -42,6 +42,7 @@ export function Topo({ busca, setBusca, abrirMenu }: { busca: string; setBusca: 
   const [copiado, setCopiado] = useState(false);
   const campo = useRef<React.ComponentRef<typeof TextInput>>(null);
   const { width } = useWindowDimensions();
+  const compacto = width < 360; // celulares estreitos (até 320 px): caixas menores para a busca caber
   const largo = width >= 768; // Instagram no topo só em tela larga; no celular fica no menu lateral (como no site)
   const compartilhar = useCompartilhar(() => { setCopiado(true); setTimeout(() => setCopiado(false), 2000); });
   const atual = IDIOMAS.find((i) => i.id === idioma) ?? IDIOMAS[0];
@@ -49,12 +50,12 @@ export function Topo({ busca, setBusca, abrirMenu }: { busca: string; setBusca: 
 
   return (
     <View style={{ backgroundColor: cor.cartao, zIndex: 20 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 8, gap: 6 }}>
-        <Logo />
-        <Pressable onPress={abrirMenu} accessibilityLabel={t('menu')} style={[caixa(), { width: 44, paddingHorizontal: 0 }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: compacto ? 6 : 8, paddingVertical: 8, gap: compacto ? 4 : 6 }}>
+        <Logo tam={compacto ? 40 : 48} />
+        <Pressable onPress={abrirMenu} accessibilityLabel={t('menu')} style={[caixa(compacto), { width: compacto ? 38 : 44, paddingHorizontal: 0 }]}>
           <Hamburguer cor={cor.tinta} />
         </Pressable>
-        <Pressable onPress={() => campo.current?.focus()} style={[caixa(), { flex: 1, minWidth: 0, justifyContent: 'flex-start', paddingHorizontal: 10 }]}>
+        <Pressable onPress={() => campo.current?.focus()} style={[caixa(compacto), { flex: 1, minWidth: 0, justifyContent: 'flex-start', paddingHorizontal: 10 }]}>
           <Icone nome="search" tam={18} cor={cor.suave} />
           <TextInput
             ref={campo} returnKeyType="search" autoCorrect={false} autoCapitalize="none"
@@ -64,17 +65,17 @@ export function Topo({ busca, setBusca, abrirMenu }: { busca: string; setBusca: 
           {busca ? <Pressable onPress={() => setBusca('')} accessibilityLabel={t('fechar')}><Icone nome="x-lg" tam={14} cor={cor.suave} /></Pressable> : null}
         </Pressable>
         {largo ? (
-          <Pressable onPress={() => { Linking.openURL(MARRECO.instagram); }} accessibilityLabel={t('instagram')} style={caixa()}>
+          <Pressable onPress={() => { Linking.openURL(MARRECO.instagram); }} accessibilityLabel={t('instagram')} style={caixa(compacto)}>
             <Icone nome="instagram" tam={20} cor={cor.tinta} />
           </Pressable>
         ) : null}
-        <Pressable onPress={compartilhar} accessibilityLabel={t('compartilhar')} style={caixa()}>
+        <Pressable onPress={compartilhar} accessibilityLabel={t('compartilhar')} style={caixa(compacto)}>
           <Icone nome="share" tam={20} cor={cor.suave} />
         </Pressable>
-        <Pressable onPress={() => alternar('aa')} accessibilityLabel={t('acessibilidade')} style={caixa()}>
+        <Pressable onPress={() => alternar('aa')} accessibilityLabel={t('acessibilidade')} style={caixa(compacto)}>
           <Text style={{ fontSize: 16, fontWeight: '800', color: cor.suave }}>Aa</Text>
         </Pressable>
-        <Pressable onPress={() => alternar('idioma')} accessibilityLabel={t('idioma')} style={caixa()}>
+        <Pressable onPress={() => alternar('idioma')} accessibilityLabel={t('idioma')} style={caixa(compacto)}>
           <Bandeira pais={atual.pais} />
           <Icone nome="caret-down-fill" tam={10} cor={cor.tinta} />
         </Pressable>

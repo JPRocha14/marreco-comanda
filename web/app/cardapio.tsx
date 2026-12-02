@@ -173,21 +173,21 @@ export default function Cardapio() {
         <Text style={{ fontSize: 17, fontWeight: '800', color: cor.tinta }}>{comanda.dados?.cliente ?? ''} · {t('mesa')} {comanda.dados?.mesa ?? '–'}</Text>
         {leva ? (
           <View style={{ marginTop: 6 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-              <Text style={{ color: cor.tinta, fontSize: 15, fontWeight: '800' }}>{t('preparo')}: {leva.emPreparo} {t('de')} {leva.limite}</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 }}>
-                <View style={{ flexDirection: 'row', gap: 4, flexShrink: 1, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                  {Array.from({ length: leva.limite }).map((_, k) => {
-                    const estado = k < leva.emPreparo ? 'preparo' : k < leva.emPreparo + naLeva ? 'carrinho' : 'livre';
-                    return <View key={k} style={{ width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: estado === 'preparo' ? cor.alerta : cor.primariaTexto, backgroundColor: estado === 'preparo' ? cor.alerta : estado === 'carrinho' ? cor.primariaTexto : 'transparent' }} />;
-                  })}
-                </View>
-                <Link href="/pedidos" replace asChild>
-                  <Pressable style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14, borderWidth: 1, borderColor: cor.primariaTexto }}>
-                    <Text style={{ fontSize: 12, fontWeight: '800', color: cor.primariaTexto }}>{t('verPedidos')}</Text>
-                  </Pressable>
-                </Link>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'nowrap' }}>
+              <Text numberOfLines={1} style={{ color: cor.tinta, fontSize: 14, fontWeight: '800', flexShrink: 1 }}>{t('preparo')}: {leva.emPreparo} {t('de')} {leva.limite}</Text>
+              <View style={{ flex: 1, minWidth: 0 }} />
+              <View style={{ flexDirection: 'row', gap: 3, flexShrink: 0 }}>
+                {Array.from({ length: leva.limite }).map((_, k) => {
+                  const estado = k < leva.emPreparo ? 'preparo' : k < leva.emPreparo + naLeva ? 'carrinho' : 'livre';
+                  const d = leva.limite <= 4 ? 11 : leva.limite <= 8 ? 8 : 6;
+                  return <View key={k} style={{ width: d, height: d, borderRadius: d / 2, borderWidth: 1.5, borderColor: estado === 'preparo' ? cor.alerta : cor.primariaTexto, backgroundColor: estado === 'preparo' ? cor.alerta : estado === 'carrinho' ? cor.primariaTexto : 'transparent' }} />;
+                })}
               </View>
+              <Link href="/pedidos" replace asChild>
+                <Pressable style={{ paddingHorizontal: 7, paddingVertical: 2, borderRadius: 10, borderWidth: 1, borderColor: cor.primariaTexto, flexShrink: 0 }}>
+                  <Text numberOfLines={1} style={{ fontSize: 11, fontWeight: '800', color: cor.primariaTexto }}>{t('verPedidos')}</Text>
+                </Pressable>
+              </Link>
             </View>
             <Text style={{ marginTop: 4, fontSize: 14, fontWeight: '800', color: leva.disponiveis === 0 ? cor.alerta : cor.ok }}>
               {leva.disponiveis === 0 ? t('cheio') : t('vagas', { n: Math.max(0, leva.disponiveis - naLeva) })}
