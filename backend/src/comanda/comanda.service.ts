@@ -145,7 +145,7 @@ export class ComandaService {
         temRodizio: p.temRodizio,
         status: statusGeral(p.tickets.map((t) => t.status)),
         tickets: p.tickets.map((t) => ({ estacao: t.estacao, status: t.status })),
-        itens: p.itens.map((i) => ({ itemId: i.itemId, nome: i.nome, qtd: i.qtd, incluso: i.incluso, cancelado: p.tickets.find((t) => t.id === i.ticketId)?.status === 'CANCELADO' })),
+        itens: p.itens.map((i) => ({ itemId: i.itemId, nome: i.nome, qtd: i.qtd, incluso: i.incluso, status: p.tickets.find((t) => t.id === i.ticketId)?.status ?? 'NOVO', cancelado: p.tickets.find((t) => t.id === i.ticketId)?.status === 'CANCELADO' })),
       })),
     };
   }

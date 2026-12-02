@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { api, Conta, ErroApi, EstadoComanda, PedidoView, useAtualizando } from '../src/api';
 import { Confirmacao } from '../src/Confirmacao';
 import { useI18n } from '../src/i18n';
@@ -18,6 +18,7 @@ export default function Pedidos() {
   useTema();
   const { t } = useI18n();
   const [repetindo, setRepetindo] = useState<PedidoView | null>(null);
+  const [vendo, setVendo] = useState<string | null>(null);
   const [erroRep, setErroRep] = useState<string | null>(null);
   const { width: largura } = useWindowDimensions();
   const comanda = useAtualizando(() => api<EstadoComanda>('/api/comanda'), 1500);
@@ -28,6 +29,7 @@ export default function Pedidos() {
   const assinatura = (comanda.dados?.pedidos ?? []).map((p) => `${p.id}:${p.status}:${p.itens.map((i) => (i.cancelado ? 'c' : 'o')).join('')}`).join('|');
   useEffect(() => { if (assinatura) conta.recarregar(); }, [assinatura]);
   const c = conta.dados;
+  const pedidoAberto = comanda.dados?.pedidos.find((p) => p.id === vendo) ?? null;
 
   async function repetir() {
     const p = repetindo;
@@ -68,9 +70,14 @@ export default function Pedidos() {
                 {i.qtd}× {i.nome}{i.incluso ? '' : '  (fora do rodízio)'}{i.cancelado ? <Text style={{ textDecorationLine: 'none', fontWeight: '800', color: cor.erro }}>  ({t('stCancelado').toLowerCase()})</Text> : null}
               </Text>
             ))}
-            <Pressable onPress={() => setRepetindo(p)} style={{ alignSelf: 'center', marginTop: 12, paddingHorizontal: 18, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: cor.primariaTexto }}>
-              <Text style={{ fontSize: 13, fontWeight: '800', color: cor.primariaTexto }}>{t('repetir')}</Text>
-            </Pressable>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10, marginTop: 12 }}>
+              <Pressable onPress={() => setRepetindo(p)} style={{ flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: cor.primariaTexto }}>
+                <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '800', color: cor.primariaTexto }}>{t('repetir')}</Text>
+              </Pressable>
+              <Pressable onPress={() => setVendo(p.id)} style={{ flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 10, backgroundColor: cor.bolaNova }}>
+                <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '800', color: '#fff' }}>{t('verPedido')}</Text>
+              </Pressable>
+            </View>
           </View>
         ))}
 
@@ -88,6 +95,31 @@ export default function Pedidos() {
           </View>
         )}
       </ScrollView>
+      <Modal visible={!!pedidoAberto} transparent animationType="fade" onRequestClose={() => setVendo(null)}>
+        <Pressable onPress={() => setVendo(null)} style={[{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 20 }, { backdropFilter: 'blur(5px)' } as object]}>
+          <Pressable onPress={() => {}} style={{ backgroundColor: cor.cartao, borderRadius: raio, padding: 18, maxWidth: 440, width: '100%', alignSelf: 'center', maxHeight: '85%', ...sombra }}>
+            {pedidoAberto ? (
+              <>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <Text style={{ fontSize: 18, fontWeight: '900', color: cor.tinta }}>Pedido {pedidoAberto.numero}</Text>
+                  <Text style={{ fontWeight: '800', color: corStatus()[pedidoAberto.status] }}>{t(CHAVE[pedidoAberto.status])}</Text>
+                </View>
+                <ScrollView style={{ marginTop: 10 }}>
+                  {pedidoAberto.itens.map((i, k) => (
+                    <View key={k} style={{ paddingVertical: 10, borderTopWidth: k === 0 ? 0 : 1, borderTopColor: cor.linha }}>
+                      <Text style={{ fontWeight: '700', color: i.cancelado ? cor.erroTexto : cor.tinta, textDecorationLine: i.cancelado ? 'line-through' : 'none' }}>{i.qtd}× {i.nome}</Text>
+                      <Text style={{ marginTop: 2, fontSize: 13, fontWeight: '800', color: corStatus()[i.status] }}>{t(CHAVE[i.status])}</Text>
+                    </View>
+                  ))}
+                </ScrollView>
+              </>
+            ) : null}
+            <Pressable onPress={() => setVendo(null)} style={{ marginTop: 12, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: cor.linha, alignItems: 'center' }}>
+              <Text style={{ fontWeight: '800', color: cor.tinta }}>{t('fechar')}</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
       <Confirmacao aberto={!!repetindo} titulo={t('repTitulo')} texto={t('repTexto')} sim={t('sim')} voltar={t('voltar')} aoConfirmar={repetir} aoFechar={() => setRepetindo(null)} />
       <Nav />
     </View>
