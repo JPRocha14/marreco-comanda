@@ -122,12 +122,28 @@ function PessoasEditor({ perfis, valor, onChange }: { perfis: Perfil[]; valor: P
 function Painel({ ir }: { ir: (t: Tela) => void }) {
   const { dados, erro } = useAtualizando(() => pos.listarComandas(), 4000);
   const [filtro, setFiltro] = useState<'todas' | 'ativas' | 'livres'>('todas');
+  const [busca, setBusca] = useState('');
+  const [msg, setMsg] = useState<string | null>(null);
+  const [buscando, setBuscando] = useState(false);
   if (!dados) return <Text style={{ color: cor.suave }}>{erro ? erro.message : 'Carregando…'}</Text>;
-  const lista = dados.cartoes.filter((k) => filtro === 'todas' || (filtro === 'ativas') === k.ativa);
+  const q = busca.trim().replace(/^0+/, '');
+  const lista = dados.cartoes.filter((k) => (filtro === 'todas' || (filtro === 'ativas') === k.ativa) && (!q || String(k.numero).includes(q)));
+  const foraDoPainel = !!q && !dados.cartoes.some((k) => String(k.numero) === q);
+  async function abrirNumero() {
+    setBuscando(true); setMsg(null);
+    try {
+      const c = await pos.buscarComanda(q);
+      ir(c.quitada ? { nome: 'cadastro', codigo: String(c.numero), aviso: `A comanda ${c.numero} já foi paga. Cadastre o novo cliente para liberar o cartão.` } : { nome: 'comanda', id: c.id });
+    } catch (e) {
+      if (e instanceof MarrecoErro && e.codigo === 'COMANDA_NAO_CADASTRADA') ir({ nome: 'cadastro', codigo: String(e.detalhes?.numero ?? q) });
+      else setMsg((e as Error).message);
+    } finally { setBuscando(false); }
+  }
   return (
     <>
       <Text style={{ fontSize: 20, fontWeight: '900', color: cor.tinta }}>Comandas</Text>
       <Text style={{ color: cor.suave }}>{dados.ativas} {dados.ativas === 1 ? 'ativa' : 'ativas'} · {dados.livres} {dados.livres === 1 ? 'livre' : 'livres'}</Text>
+      <Campo rotulo="Pesquisar pelo número" valor={busca} onChange={(v) => { setBusca(soNumeros(v, 6)); setMsg(null); }} teclado="numeric" dica="Ex.: 7" max={6} />
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
         {(['todas', 'ativas', 'livres'] as const).map((f) => (
           <Pressable key={f} onPress={() => setFiltro(f)} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: cor.primaria, backgroundColor: filtro === f ? cor.primaria : 'transparent' }}>
@@ -136,6 +152,14 @@ function Painel({ ir }: { ir: (t: Tela) => void }) {
         ))}
       </View>
       {lista.map((k) => <CartaoComanda key={k.numero} k={k} ir={ir} />)}
+      {q && lista.length === 0 && !foraDoPainel ? <Text style={{ color: cor.suave }}>Nenhuma comanda encontrada nesse filtro.</Text> : null}
+      {foraDoPainel ? (
+        <>
+          <Text style={{ color: cor.suave }}>A comanda {q} não está na lista acima.</Text>
+          <Msg t={msg} />
+          <Botao t={buscando ? 'Buscando…' : `Buscar comanda ${q}`} onPress={abrirNumero} desligado={buscando} />
+        </>
+      ) : null}
     </>
   );
 }
