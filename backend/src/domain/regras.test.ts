@@ -15,7 +15,7 @@ const base = { perfis: [ENT], emPreparo: 0, jaPedidoRodizio: {} as Record<string
 
 describe('validarPedido', () => {
   it('aceita 4 itens do rodízio com repetição', () => {
-    const r = validarPedido([{ itemId: 'lord', qtd: 3 }, { itemId: 'chimi', qtd: 1 }], cat, base);
+    const r = validarPedido([{ itemId: 'lord', qtd: 3, rodizio: true }, { itemId: 'chimi', qtd: 1, rodizio: true }], cat, base);
     expect(r.ok).toBe(true);
     if (r.ok) {
       expect(r.rodizioQtd).toBe(4);
@@ -23,45 +23,64 @@ describe('validarPedido', () => {
     }
   });
   it('recusa mais de 4 itens por pessoa na leva', () => {
-    const r = validarPedido([{ itemId: 'lord', qtd: 5 }], cat, base);
+    const r = validarPedido([{ itemId: 'lord', qtd: 5, rodizio: true }], cat, base);
     expect(r).toMatchObject({ ok: false, codigo: 'LEVA_CHEIA' });
   });
   it('limite sobe com o número de pessoas (N×4)', () => {
     expect(limiteDaLeva(2)).toBe(8);
-    expect(validarPedido([{ itemId: 'lord', qtd: 8 }], cat, { ...base, perfis: [ENT, ENT] }).ok).toBe(true);
+    expect(validarPedido([{ itemId: 'lord', qtd: 8, rodizio: true }], cat, { ...base, perfis: [ENT, ENT] }).ok).toBe(true);
   });
   it('permite pedir aos poucos: 1 item agora, mais 3 depois, até fechar 4 em preparo', () => {
-    expect(validarPedido([{ itemId: 'lord', qtd: 1 }], cat, { ...base, emPreparo: 0 }).ok).toBe(true);
-    expect(validarPedido([{ itemId: 'lord', qtd: 1 }], cat, { ...base, emPreparo: 1 }).ok).toBe(true);
-    expect(validarPedido([{ itemId: 'lord', qtd: 2 }], cat, { ...base, emPreparo: 2 }).ok).toBe(true);
-    expect(validarPedido([{ itemId: 'lord', qtd: 3 }], cat, { ...base, emPreparo: 2 })).toMatchObject({ ok: false, codigo: 'LEVA_CHEIA' });
+    expect(validarPedido([{ itemId: 'lord', qtd: 1, rodizio: true }], cat, { ...base, emPreparo: 0 }).ok).toBe(true);
+    expect(validarPedido([{ itemId: 'lord', qtd: 1, rodizio: true }], cat, { ...base, emPreparo: 1 }).ok).toBe(true);
+    expect(validarPedido([{ itemId: 'lord', qtd: 2, rodizio: true }], cat, { ...base, emPreparo: 2 }).ok).toBe(true);
+    expect(validarPedido([{ itemId: 'lord', qtd: 3, rodizio: true }], cat, { ...base, emPreparo: 2 })).toMatchObject({ ok: false, codigo: 'LEVA_CHEIA' });
   });
   it('com 4 em preparo recusa rodízio; quando um sai (3 em preparo) libera 1; item de fora sempre passa', () => {
-    expect(validarPedido([{ itemId: 'lord', qtd: 1 }], cat, { ...base, emPreparo: 4 })).toMatchObject({ ok: false, codigo: 'LEVA_CHEIA' });
-    expect(validarPedido([{ itemId: 'lord', qtd: 1 }], cat, { ...base, emPreparo: 3 }).ok).toBe(true);
-    expect(validarPedido([{ itemId: 'lord', qtd: 2 }], cat, { ...base, emPreparo: 3 })).toMatchObject({ ok: false, codigo: 'LEVA_CHEIA' });
+    expect(validarPedido([{ itemId: 'lord', qtd: 1, rodizio: true }], cat, { ...base, emPreparo: 4 })).toMatchObject({ ok: false, codigo: 'LEVA_CHEIA' });
+    expect(validarPedido([{ itemId: 'lord', qtd: 1, rodizio: true }], cat, { ...base, emPreparo: 3 }).ok).toBe(true);
+    expect(validarPedido([{ itemId: 'lord', qtd: 2, rodizio: true }], cat, { ...base, emPreparo: 3 })).toMatchObject({ ok: false, codigo: 'LEVA_CHEIA' });
     const fora = validarPedido([{ itemId: 'pepsi', qtd: 1 }], cat, { ...base, emPreparo: 4 });
     expect(fora.ok).toBe(true);
     if (fora.ok) expect(fora.itens[0]).toMatchObject({ incluso: false, precoUnitCents: 990 });
   });
   it('linguiça tem limite de 1 por pessoa no total da comanda', () => {
-    expect(validarPedido([{ itemId: 'lingu', qtd: 1 }], cat, base).ok).toBe(true);
-    expect(validarPedido([{ itemId: 'lingu', qtd: 1 }], cat, { ...base, jaPedidoRodizio: { lingu: 1 } })).toMatchObject({
+    expect(validarPedido([{ itemId: 'lingu', qtd: 1, rodizio: true }], cat, base).ok).toBe(true);
+    expect(validarPedido([{ itemId: 'lingu', qtd: 1, rodizio: true }], cat, { ...base, jaPedidoRodizio: { lingu: 1 } })).toMatchObject({
       ok: false,
       codigo: 'LIMITE_DO_ITEM',
     });
   });
   it('item exclusivo do rodízio não vale para outro perfil', () => {
-    expect(validarPedido([{ itemId: 'nutella', qtd: 1 }], cat, base).ok).toBe(true);
-    expect(validarPedido([{ itemId: 'nutella', qtd: 1 }], cat, { ...base, perfis: ['mini-fritas'] })).toMatchObject({
+    expect(validarPedido([{ itemId: 'nutella', qtd: 1, rodizio: true }], cat, base).ok).toBe(true);
+    expect(validarPedido([{ itemId: 'nutella', qtd: 1, rodizio: true }], cat, { ...base, perfis: ['mini-fritas'] })).toMatchObject({
       ok: false,
-      codigo: 'ITEM_INDISPONIVEL',
+      codigo: 'ITEM_FORA_DO_RODIZIO',
     });
+  });
+  it('o mesmo item avulso (aba de categoria) é cobrado e não ocupa vaga do rodízio', () => {
+    const r = validarPedido([{ itemId: 'lord', qtd: 2 }], cat, { ...base, emPreparo: 4 });
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.rodizioQtd).toBe(0);
+      expect(r.itens[0]).toMatchObject({ incluso: false, precoUnitCents: 1320 });
+    }
+  });
+  it('item do rodízio e o mesmo item avulso no mesmo pedido são linhas diferentes', () => {
+    const r = validarPedido([{ itemId: 'lord', qtd: 1, rodizio: true }, { itemId: 'lord', qtd: 1 }], cat, base);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.itens).toHaveLength(2);
+      expect(r.itens.map((i) => i.precoUnitCents).sort()).toEqual([0, 1320]);
+    }
+  });
+  it('quem não tem o rodízio não consegue pedir o item como rodízio', () => {
+    expect(validarPedido([{ itemId: 'pepsi', qtd: 1, rodizio: true }], cat, base)).toMatchObject({ ok: false, codigo: 'ITEM_FORA_DO_RODIZIO' });
   });
   it('recusa pedido vazio, item inexistente e quantidade inválida', () => {
     expect(validarPedido([], cat, base)).toMatchObject({ codigo: 'PEDIDO_VAZIO' });
     expect(validarPedido([{ itemId: 'x', qtd: 1 }], cat, base)).toMatchObject({ codigo: 'ITEM_INEXISTENTE' });
-    expect(validarPedido([{ itemId: 'lord', qtd: 0 }], cat, base)).toMatchObject({ codigo: 'QTD_INVALIDA' });
+    expect(validarPedido([{ itemId: 'lord', qtd: 0, rodizio: true }], cat, base)).toMatchObject({ codigo: 'QTD_INVALIDA' });
   });
 });
 
@@ -112,6 +131,7 @@ describe('rodízio misto na mesma comanda', () => {
   });
   it('sem ninguém no rodízio, item do rodízio não passa; o limite é por pessoa de rodízio', () => {
     expect(validarPedido([{ itemId: 'lord', qtd: 1 }], cat, { ...base, perfis: [] })).toMatchObject({ ok: true, rodizioQtd: 0 });
-    expect(validarPedido([{ itemId: 'lord', qtd: 9 }], cat, { ...base, perfis: [ENT, ENT] })).toMatchObject({ ok: false, codigo: 'LEVA_CHEIA' });
+    expect(validarPedido([{ itemId: 'lord', qtd: 1, rodizio: true }], cat, { ...base, perfis: [] })).toMatchObject({ ok: false, codigo: 'ITEM_FORA_DO_RODIZIO' });
+    expect(validarPedido([{ itemId: 'lord', qtd: 9, rodizio: true }], cat, { ...base, perfis: [ENT, ENT] })).toMatchObject({ ok: false, codigo: 'LEVA_CHEIA' });
   });
 });

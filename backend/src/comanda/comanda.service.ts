@@ -88,33 +88,29 @@ export class ComandaService {
     const ids = rodizios.map((r) => r.id);
     const itens = await this.prisma.item.findMany({ orderBy: [{ ordemCategoria: 'asc' }, { ordem: 'asc' }] });
 
-    const visiveis = itens
-      .map((i) => ({
-        id: i.id,
-        nome: i.nome,
-        descricao: i.descricao,
-        categoria: i.categoria,
-        precoCents: i.precoCents,
-        incluso: ids.some((p) => i.perfisIncluso.includes(p)),
-        maxPorPessoaRodizio: ids.some((p) => i.perfisIncluso.includes(p)) ? i.maxPorPessoaRodizio : null,
-        foto: FOTOS.get(i.id) ?? null,
-      }))
-      // item sem preço só aparece para quem tem o rodízio que o inclui
-      .filter((i) => i.precoCents !== null || i.incluso);
+    const base = (i: (typeof itens)[number]) => ({ nome: i.nome, descricao: i.descricao, categoria: i.categoria, precoCents: i.precoCents, foto: FOTOS.get(i.id) ?? null });
+    // Itens avulsos das categorias: sempre cobrados pelo preço (item sem preço só existe dentro do rodízio).
+    const avulsos = itens
+      .filter((i) => i.precoCents !== null)
+      .map((i) => ({ id: i.id, ...base(i), incluso: false, maxPorPessoaRodizio: null as number | null }));
+    // Itens da aba do rodízio: outro item, com id próprio ("r:<id>"), sem custo extra e com vaga na leva.
+    const doRodizio = itens
+      .filter((i) => ids.some((p) => i.perfisIncluso.includes(p)))
+      .map((i) => ({ id: `r:${i.id}`, ...base(i), incluso: true, maxPorPessoaRodizio: i.maxPorPessoaRodizio }));
 
-    // Todas as categorias, na ordem do cardápio do site; itens do rodízio do cliente vêm marcados como "incluso".
-    const categorias = CATEGORIAS.map((c) => ({
+    const categoriasDe = (lista: typeof avulsos) => CATEGORIAS.map((c) => ({
       nome: c.nome,
       imagem: c.imagem,
-      itens: visiveis.filter((i) => i.categoria === c.nome),
+      itens: lista.filter((i) => i.categoria === c.nome),
     })).filter((c) => c.itens.length > 0);
+    const categorias = categoriasDe(avulsos);
 
     // Aba do rodízio: só o que está incluso no perfil deste cliente, separado por tipo.
     const fritas = ids.length > 0 && ids.every((p) => p === 'mini-fritas');
     const titulo = (cat: string) =>
       cat === 'Mini-Burgers' ? 'Mini-Burgers' : cat === 'Entradinhas' ? (fritas ? 'Fritas inclusas' : 'Entradinhas inclusas') : cat === 'Pastéis' ? 'Pastéis inclusos' : `${cat} inclusos`;
-    const secoes = categorias
-      .map((c) => ({ titulo: titulo(c.nome), itens: c.itens.filter((i) => i.incluso) }))
+    const secoes = categoriasDe(doRodizio)
+      .map((c) => ({ titulo: titulo(c.nome), itens: c.itens }))
       .filter((sec) => sec.itens.length > 0);
 
     return {
@@ -200,7 +196,11 @@ export class ComandaService {
     };
   }
 
-  async criarPedido(comandaId: string, solicitados: ItemSolicitado[], origem: 'cliente' | 'atendente' = 'cliente') {
+  async criarPedido(comandaId: string, pedidos: ItemSolicitado[], origem: 'cliente' | 'atendente' = 'cliente') {
+    // o cardápio entrega os itens da aba do rodízio com id "r:<id>"
+    const solicitados = (Array.isArray(pedidos) ? pedidos : []).map((s) =>
+      s && typeof s.itemId === 'string' && s.itemId.startsWith('r:') ? { ...s, itemId: s.itemId.slice(2), rodizio: true } : s,
+    );
     const res = await this.prisma.$transaction(async (tx) => {
       // trava a comanda: se dois celulares enviarem juntos, o primeiro vence e o segundo vê as vagas já ocupadas
       await tx.$queryRaw`SELECT id FROM "Comanda" WHERE id = ${comandaId} FOR UPDATE`;

@@ -17,6 +17,8 @@ export interface ItemCatalogo {
 export interface ItemSolicitado {
   itemId: string;
   qtd: number;
+  /** true = pedido pela aba do rodízio (sem custo extra, ocupa vaga); false/ausente = item avulso, cobrado pelo preço */
+  rodizio?: boolean;
 }
 
 export interface ItemResolvido {
@@ -52,22 +54,28 @@ export function validarPedido(
   if (!Array.isArray(solicitados) || solicitados.length === 0) {
     return { ok: false, codigo: 'PEDIDO_VAZIO', mensagem: 'Escolha ao menos um item.' };
   }
-  // junta linhas repetidas do mesmo item
-  const somado = new Map<string, number>();
+  // junta linhas repetidas; o item do rodízio e o item avulso são itens diferentes
+  const somado = new Map<string, { itemId: string; rodizio: boolean; qtd: number }>();
   for (const s of solicitados) {
     if (!s || typeof s.itemId !== 'string' || !Number.isInteger(s.qtd) || s.qtd < 1 || s.qtd > QTD_MAXIMA_POR_ITEM) {
       return { ok: false, codigo: 'QTD_INVALIDA', mensagem: 'Quantidade inválida.' };
     }
-    somado.set(s.itemId, (somado.get(s.itemId) ?? 0) + s.qtd);
+    const rodizio = s.rodizio === true;
+    const chave = `${rodizio ? 'r' : 'p'}:${s.itemId}`;
+    const atual = somado.get(chave);
+    somado.set(chave, { itemId: s.itemId, rodizio, qtd: (atual?.qtd ?? 0) + s.qtd });
   }
 
   const itens: ItemResolvido[] = [];
   let rodizioQtd = 0;
-  for (const [itemId, qtd] of somado) {
+  for (const { itemId, qtd, rodizio } of somado.values()) {
     const item = catalogo.get(itemId);
     if (!item) return { ok: false, codigo: 'ITEM_INEXISTENTE', mensagem: 'Item não encontrado no cardápio.' };
     const quemInclui = ctx.perfis.filter((p) => item.perfisIncluso.includes(p)).length;
-    const incluso = quemInclui > 0;
+    if (rodizio && quemInclui === 0) {
+      return { ok: false, codigo: 'ITEM_FORA_DO_RODIZIO', mensagem: `${item.nome} não faz parte do rodízio desta comanda.` };
+    }
+    const incluso = rodizio;
     if (item.precoCents === null && !incluso) {
       return { ok: false, codigo: 'ITEM_INDISPONIVEL', mensagem: `${item.nome} só está disponível no rodízio.` };
     }

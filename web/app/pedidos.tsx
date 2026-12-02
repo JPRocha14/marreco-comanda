@@ -29,7 +29,7 @@ export default function Pedidos() {
     setRepetindo(null);
     if (!p) return;
     try {
-      await api('/api/pedidos', { metodo: 'POST', corpo: { itens: (p.itens.some((i) => i.qtd - i.cancelada > 0) ? p.itens.filter((i) => i.qtd - i.cancelada > 0) : p.itens).map((i) => ({ itemId: i.itemId, qtd: Math.max(1, i.qtd - i.cancelada) })) } });
+      await api('/api/pedidos', { metodo: 'POST', corpo: { itens: (p.itens.some((i) => i.qtd - i.cancelada > 0) ? p.itens.filter((i) => i.qtd - i.cancelada > 0) : p.itens).map((i) => ({ itemId: i.incluso ? `r:${i.itemId}` : i.itemId, qtd: Math.max(1, i.qtd - i.cancelada) })) } });
       setErroRep(null);
     } catch (e) {
       setErroRep((e as ErroApi).message);

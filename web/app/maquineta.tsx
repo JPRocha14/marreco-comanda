@@ -334,7 +334,7 @@ function Lancar({ c, depois }: { c: ComandaDetalhada; depois: () => void }) {
       setCat((atual) => (atual === '__rodizio' && r.rodizio.secoes.length > 0) || r.categorias.some((x) => x.nome === atual) ? atual : r.rodizio.secoes.length ? '__rodizio' : r.categorias[0]?.nome ?? '');
     }).catch((e) => setMsg(e.message));
   }, [c.id, tipos]);
-  const itens = useMemo(() => new Map((card?.categorias ?? []).flatMap((x) => x.itens).map((i) => [i.id, i] as const)), [card]);
+  const itens = useMemo(() => new Map([...(card?.rodizio.secoes ?? []).flatMap((x) => x.itens), ...(card?.categorias ?? []).flatMap((x) => x.itens)].map((i) => [i.id, i] as const)), [card]);
   const total = Object.values(car).reduce((s, q) => s + q, 0);
   const naLeva = Object.entries(car).reduce((s, [id, q]) => s + (itens.get(id)?.incluso ? q : 0), 0);
   const vagas = c.estado.leva.disponiveis;

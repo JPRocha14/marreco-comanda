@@ -59,3 +59,6 @@ Logo, ☰ à esquerda da busca, busca de produtos, Aa (tamanho do texto, claro/e
 
 ## Painel de comandas (maquineta)
 Tela **Comandas** na maquineta (`/maquineta`): mostra os cartões 1–10 (`TOTAL_CARTOES`, padrão 10), ativos e livres, com filtro. Na demonstração, as comandas 4 e 7 vêm ativas (clientes fictícios) e as outras 8 livres. Comanda totalmente paga já aparece como livre. Tocar numa ativa abre a comanda; numa livre abre o cadastro. API: `GET /api/pos/comandas`; SDK: `listarComandas()`.
+
+## Item do rodízio × item avulso
+O mesmo produto (ex.: Mini Burger Lord) existe em dois lugares do cardápio e são itens diferentes: na aba do rodízio (id `r:<id>`, sem custo extra, ocupa vaga da leva e respeita os limites) e na aba de categoria (id `<id>`, sempre cobrado pelo preço, não ocupa vaga). Itens sem preço (só existem no rodízio) não aparecem nas categorias. O cliente sem rodízio só vê os itens avulsos.

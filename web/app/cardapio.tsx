@@ -54,6 +54,7 @@ export default function Cardapio() {
   const dados = cardapio.dados;
   const itens = useMemo(() => {
     const m = new Map<string, ItemCardapio>();
+    dados?.rodizio.secoes.forEach((sec) => sec.itens.forEach((i) => m.set(i.id, i)));
     dados?.categorias.forEach((c) => c.itens.forEach((i) => m.set(i.id, i)));
     return m;
   }, [dados]);
@@ -168,7 +169,7 @@ export default function Cardapio() {
   const achados = useMemo(() => {
     if (!buscando || !dados) return [];
     const norm = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    return dados.categorias.flatMap((c) => c.itens).filter((i) => norm(i.nome).includes(termo) || norm(i.descricao ?? '').includes(termo));
+    return [...dados.rodizio.secoes.flatMap((sec) => sec.itens), ...dados.categorias.flatMap((c) => c.itens)].filter((i) => norm(i.nome).includes(termo) || norm(i.descricao ?? '').includes(termo));
   }, [buscando, dados, termo]);
 
   const abas = dados ? [...(dados.rodizio.secoes.length > 0 ? [{ id: RODIZIO, nome: dados.rodizio.nome, imagem: dados.rodizio.imagem }] : []), ...dados.categorias.map((c) => ({ id: c.nome, nome: c.nome, imagem: c.imagem }))] : [];
