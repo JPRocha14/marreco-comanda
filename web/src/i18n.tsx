@@ -1,13 +1,13 @@
 import { createContext, ReactNode, useCallback, useContext, useMemo, useState } from 'react';
 
 export type Idioma = 'pt-BR' | 'pt-PT' | 'en' | 'es' | 'fr' | 'de';
-export const IDIOMAS: { id: Idioma; nome: string; bandeira: string }[] = [
-  { id: 'pt-BR', nome: 'Português (Brasil)', bandeira: '🇧🇷' },
-  { id: 'pt-PT', nome: 'Português (Portugal)', bandeira: '🇵🇹' },
-  { id: 'en', nome: 'English', bandeira: '🇺🇸' },
-  { id: 'es', nome: 'Español', bandeira: '🇪🇸' },
-  { id: 'fr', nome: 'Français', bandeira: '🇫🇷' },
-  { id: 'de', nome: 'Deutsch', bandeira: '🇩🇪' },
+export const IDIOMAS: { id: Idioma; nome: string; pais: string }[] = [
+  { id: 'pt-BR', nome: 'Português', pais: 'br' },
+  { id: 'pt-PT', nome: 'Português', pais: 'pt' },
+  { id: 'en', nome: 'English', pais: 'us' },
+  { id: 'es', nome: 'Español', pais: 'es' },
+  { id: 'fr', nome: 'Français', pais: 'fr' },
+  { id: 'de', nome: 'Deutsch', pais: 'de' },
 ];
 
 type Dic = Record<string, string>;

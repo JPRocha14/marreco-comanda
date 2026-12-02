@@ -22,7 +22,7 @@ export default function Pedidos() {
   return (
     <View style={{ flex: 1, backgroundColor: cor.fundo }}>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
-        <Text style={{ fontSize: 13, color: cor.suave }}>Mesa {comanda.dados?.mesa ?? '–'} · {comanda.dados?.cliente ?? ''}</Text>
+        <Text style={{ fontSize: 17, fontWeight: '800', color: cor.tinta }}>{comanda.dados?.cliente ?? ''} · Mesa {comanda.dados?.mesa ?? '–'}</Text>
 
         <Text style={titulo()}>Pedidos</Text>
         {!comanda.dados ? <Esqueleto linhas={2} /> : comanda.dados.pedidos.length === 0 ? (

@@ -147,7 +147,7 @@ export default function Cardapio() {
       <Topo busca={busca} setBusca={setBusca} abrirMenu={() => setMenuAberto(true)} />
       <MenuLateral aberto={menuAberto} fechar={() => setMenuAberto(false)} irCardapio={() => { setBusca(''); lista.current?.scrollTo({ y: 0, animated: true }); }} />
       <View style={{ paddingHorizontal: 16, paddingVertical: 10, backgroundColor: cor.cartao, borderTopWidth: 1, borderTopColor: cor.linha }}>
-        <Text style={{ fontSize: 13, color: cor.suave }}>{t('mesa')} {comanda.dados?.mesa ?? '–'} · {comanda.dados?.cliente ?? ''}</Text>
+        <Text style={{ fontSize: 17, fontWeight: '800', color: cor.tinta }}>{comanda.dados?.cliente ?? ''} · {t('mesa')} {comanda.dados?.mesa ?? '–'}</Text>
         {leva ? (
           <View style={{ marginTop: 6 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
@@ -155,9 +155,9 @@ export default function Cardapio() {
                 const estado = k < leva.emPreparo ? 'preparo' : k < leva.emPreparo + naLeva ? 'carrinho' : 'livre';
                 return <View key={k} style={{ width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: estado === 'preparo' ? cor.alerta : cor.primariaTexto, backgroundColor: estado === 'preparo' ? cor.alerta : estado === 'carrinho' ? cor.primariaTexto : 'transparent' }} />;
               })}
-              <Text style={{ color: cor.suave, fontSize: 13, marginLeft: 4 }}>{t('preparo')}: {leva.emPreparo} {t('de')} {leva.limite}</Text>
+              <Text style={{ color: cor.tinta, fontSize: 15, fontWeight: '800', marginLeft: 4 }}>{t('preparo')}: {leva.emPreparo} {t('de')} {leva.limite}</Text>
             </View>
-            <Text style={{ marginTop: 4, fontSize: 13, fontWeight: '700', color: leva.disponiveis === 0 ? cor.alerta : cor.ok }}>
+            <Text style={{ marginTop: 4, fontSize: 14, fontWeight: '800', color: leva.disponiveis === 0 ? cor.alerta : cor.ok }}>
               {leva.disponiveis === 0 ? t('cheio') : t('vagas', { n: leva.disponiveis - naLeva })}
             </Text>
           </View>
