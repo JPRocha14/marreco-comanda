@@ -64,7 +64,7 @@ export default function Pedidos() {
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <Text style={{ fontWeight: '800', color: cor.tinta }}>Pedido {p.numero}</Text>
               <Text style={{ fontWeight: '800', color: corStatus()[p.status] }}>{t(CHAVE[p.status])}</Text>
-            </Pressable>
+            </View>
             {p.itens.map((i, k) => (
               <Text key={k} style={{ color: i.cancelado ? cor.erroTexto : cor.suave, marginTop: 4, textDecorationLine: i.cancelado ? 'line-through' : 'none' }}>
                 {i.qtd}× {i.nome}{i.incluso ? '' : '  (fora do rodízio)'}{i.cancelado ? <Text style={{ textDecorationLine: 'none', fontWeight: '800', color: cor.erro }}>  ({t('stCancelado').toLowerCase()})</Text> : null}
@@ -78,7 +78,7 @@ export default function Pedidos() {
                 <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '800', color: '#fff' }}>{t('verPedido')}</Text>
               </Pressable>
             </View>
-          </View>
+          </Pressable>
         ))}
 
         <Text style={[titulo(), { marginTop: 8 }]}>Minha conta</Text>
