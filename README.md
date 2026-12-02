@@ -47,3 +47,11 @@ Logo, ☰ à esquerda da busca, busca de produtos, Aa (tamanho do texto, claro/e
 - **Banco:** rode `npx prisma migrate deploy` (migration `0002_cancelamento`).
 
 - **Migration 0003** (`0003_cancelar_item`): cancelamento parcial por item (ex.: 2 de 5). Na cozinha/bar, clicar no pedido abre os itens com "Cancelar" e seletor de quantidade.
+
+## Maquineta: SDK e cadastro (migration 0004)
+- `sdk/` — SDK TypeScript (`@marreco/pos-sdk`) do atendente: cadastro, leitura de cartão (QR ou número), pessoas, pedidos, conta e pagamento. Sem tela.
+- `/maquineta` — app web que simula a maquineta e usa o SDK.
+- Cartão físico: número na frente; o QR atrás deve apontar para `PUBLIC_URL/c/c-<número>` (ex.: `/c/c-12`). O cliente entra com os 4 últimos dígitos do celular cadastrado.
+- Só os 4 últimos dígitos do celular são guardados.
+- Pagamento: crédito, débito, Pix ou dinheiro; conta toda, partes iguais ou por itens; serviço de 10% pode ser retirado. Cartão quitado é liberado quando lido de novo para um novo cadastro.
+- Rodar a migration: `npx prisma migrate deploy` (no Render é automático).

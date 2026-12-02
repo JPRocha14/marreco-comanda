@@ -14,7 +14,10 @@ export type TipoEvento =
   | 'pedido_saiu'
   | 'pedido_cancelado'
   | 'pedido_item_cancelado'
-  | 'conta_consultada';
+  | 'conta_consultada'
+  | 'comanda_cadastrada'
+  | 'pessoas_alteradas'
+  | 'pagamento_registrado';
 
 export interface NovoEvento {
   tipo: TipoEvento;
@@ -22,7 +25,7 @@ export interface NovoEvento {
   mesa?: number | null;
   pedidoId?: string;
   ticketId?: string;
-  tela: 'cliente' | 'cozinha' | 'bar';
+  tela: 'cliente' | 'cozinha' | 'bar' | 'atendente';
   dados?: Prisma.InputJsonValue;
 }
 

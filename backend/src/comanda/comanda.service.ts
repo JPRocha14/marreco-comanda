@@ -134,7 +134,7 @@ export class ComandaService {
     const { novos, confirmados, emPreparo } = await this.vagasOcupadas(this.prisma, comandaId);
     const limite = limiteDaLeva(comanda.pessoas);
     return {
-      numero: NUMERO_COMANDA_DEMO,
+      numero: comanda.numero ?? NUMERO_COMANDA_DEMO,
       mesa: comanda.mesa,
       cliente: comanda.clienteNome,
       perfil: { id: comanda.perfil.id, nome: comanda.perfil.nome },
@@ -169,10 +169,17 @@ export class ComandaService {
     if (registrarEvento) {
       await this.eventos.registrar({ tipo: 'conta_consultada', comandaId, mesa: comanda.mesa, tela: 'cliente', dados: { totalCents: conta.totalCents } });
     }
-    return conta;
+    const pagamentos = await this.prisma.pagamento.findMany({ where: { comandaId }, orderBy: { criadoEm: 'asc' } });
+    const pagoCents = pagamentos.reduce((s, p) => s + p.valorCents, 0);
+    return {
+      ...conta,
+      pagoCents,
+      saldoCents: Math.max(0, conta.totalCents - pagoCents),
+      pagamentos: pagamentos.map((p) => ({ id: p.id, forma: p.forma, valorCents: p.valorCents, descricao: p.descricao, criadoEm: p.criadoEm })),
+    };
   }
 
-  async criarPedido(comandaId: string, solicitados: ItemSolicitado[]) {
+  async criarPedido(comandaId: string, solicitados: ItemSolicitado[], origem: 'cliente' | 'atendente' = 'cliente') {
     const res = await this.prisma.$transaction(async (tx) => {
       // trava a comanda: se dois celulares enviarem juntos, o primeiro vence e o segundo vê as vagas já ocupadas
       await tx.$queryRaw`SELECT id FROM "Comanda" WHERE id = ${comandaId} FOR UPDATE`;
@@ -223,7 +230,7 @@ export class ComandaService {
         });
       }
 
-      const base = { comandaId, mesa: comanda.mesa, pedidoId: pedido.id, tela: 'cliente' as const };
+      const base = { comandaId, mesa: comanda.mesa, pedidoId: pedido.id, tela: origem };
       if (r.rodizioQtd > 0) {
         await this.eventos.registrar({ ...base, tipo: 'leva_enviada', dados: { qtd: r.rodizioQtd, itens: r.itens.filter((i) => i.incluso).map((i) => ({ nome: i.nome, qtd: i.qtd })) } }, tx);
       }
@@ -236,7 +243,7 @@ export class ComandaService {
     if ('recusa' in res && res.recusa && !res.recusa.ok) {
       // fora da transação: o rollback não pode apagar o registro da recusa
       const { recusa, mesa } = res;
-      await this.eventos.registrar({ tipo: 'pedido_recusado', comandaId, mesa, tela: 'cliente', dados: { codigo: recusa.codigo } });
+      await this.eventos.registrar({ tipo: 'pedido_recusado', comandaId, mesa, tela: origem, dados: { codigo: recusa.codigo } });
       throw erro(recusa.codigo === 'LEVA_CHEIA' ? 409 : 422, recusa.codigo, recusa.mensagem);
     }
     return res;

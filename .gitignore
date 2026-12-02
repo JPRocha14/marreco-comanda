@@ -4,3 +4,4 @@ dist/
 .env
 *.log
 backend/src/generated/
+sdk/dist/

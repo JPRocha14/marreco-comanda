@@ -163,3 +163,14 @@ export function statusGeral(status: ('NOVO' | 'CONFIRMADO' | 'SAIU' | 'CANCELADO
   if (ativos.every((s) => s === 'NOVO')) return 'NOVO';
   return 'CONFIRMADO';
 }
+
+/** Valor de uma fatia igual da conta; nunca passa do saldo restante. */
+export function valorParteIgual(totalCents: number, partes: number, saldoCents: number): number {
+  return Math.min(saldoCents, Math.round(totalCents / Math.max(1, partes)));
+}
+
+/** Valor dos itens escolhidos para pagar (já com o serviço). Cada seleção: preço unitário × quantidade. */
+export function valorDosItens(selecao: { precoUnitCents: number; qtd: number }[], taxaPct: number): number {
+  const sub = selecao.reduce((s, i) => s + i.precoUnitCents * i.qtd, 0);
+  return sub + Math.round((sub * taxaPct) / 100);
+}

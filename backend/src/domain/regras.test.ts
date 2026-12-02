@@ -88,3 +88,15 @@ describe('proximoStatus', () => {
     expect(proximoStatus('SAIU', 'confirmar')).toBeNull();
   });
 });
+
+import { valorDosItens, valorParteIgual } from './regras';
+describe('pagamento', () => {
+  it('parte igual nunca passa do saldo', () => {
+    expect(valorParteIgual(10000, 3, 10000)).toBe(3333);
+    expect(valorParteIgual(10000, 2, 4000)).toBe(4000);
+  });
+  it('itens escolhidos levam o serviço', () => {
+    expect(valorDosItens([{ precoUnitCents: 1000, qtd: 2 }], 10)).toBe(2200);
+    expect(valorDosItens([{ precoUnitCents: 1000, qtd: 2 }], 0)).toBe(2000);
+  });
+});

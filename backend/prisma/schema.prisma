@@ -53,6 +53,9 @@ model Comanda {
   tentativasErradas Int       @default(0)
   bloqueadaAte      DateTime?
   criadaEm          DateTime  @default(now())
+  numero            Int?
+  encerradaEm       DateTime?
+  pagamentos        Pagamento[]
   sessoes           Sessao[]
   pedidos           Pedido[]
   tickets           Ticket[]
@@ -125,4 +128,21 @@ model Evento {
 
   @@index([tipo, criadoEm])
   @@index([comandaId])
+}
+
+enum FormaPagamento {
+  CREDITO
+  DEBITO
+  PIX
+  DINHEIRO
+}
+
+model Pagamento {
+  id         String         @id @default(uuid())
+  comandaId  String
+  comanda    Comanda        @relation(fields: [comandaId], references: [id], onDelete: Cascade)
+  forma      FormaPagamento
+  valorCents Int
+  descricao  String?
+  criadoEm   DateTime       @default(now())
 }

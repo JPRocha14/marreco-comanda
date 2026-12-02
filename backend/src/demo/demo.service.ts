@@ -43,8 +43,9 @@ export class DemoService implements OnModuleInit {
         telefoneFinal: TELEFONE_DEMO_FINAL,
         perfilId: 'mini-entradinhas',
         pessoas: 1,
+        numero: 173,
       },
-      update: {},
+      update: { numero: 173 },
     });
     this.log.log(`Cardápio com ${menu.itens.length} itens e comanda demo prontos`);
   }
@@ -55,6 +56,7 @@ export class DemoService implements OnModuleInit {
     await this.prisma.$transaction([
       this.prisma.pedido.deleteMany({ where: { comandaId: comanda.id } }),
       this.prisma.sessao.deleteMany({ where: { comandaId: comanda.id } }),
+      this.prisma.pagamento.deleteMany({ where: { comandaId: comanda.id } }),
       this.prisma.comanda.update({ where: { id: comanda.id }, data: { tentativasErradas: 0, bloqueadaAte: null } }),
     ]);
     return { ok: true };
