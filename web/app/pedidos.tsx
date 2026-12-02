@@ -1,5 +1,8 @@
-import { ScrollView, useWindowDimensions, View } from 'react-native';
-import { api, Conta, EstadoComanda, useAtualizando } from '../src/api';
+import { useState } from 'react';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { api, Conta, ErroApi, EstadoComanda, PedidoView, useAtualizando } from '../src/api';
+import { Confirmacao } from '../src/Confirmacao';
+import { useI18n } from '../src/i18n';
 import { Esqueleto } from '../src/Esqueleto';
 import { brl } from '../src/format';
 import { Nav } from '../src/Nav';
@@ -8,17 +11,34 @@ import { useTema } from '../src/tema';
 import { Text } from '../src/ui';
 import { useExigirSessao } from '../src/useSessao';
 
-const ROTULO = { NOVO: 'Enviado', CONFIRMADO: 'Em preparo', SAIU: 'Saiu' } as const;
-const corStatus = () => ({ NOVO: cor.suave, CONFIRMADO: cor.alerta, SAIU: cor.ok }) as const;
+const CHAVE = { NOVO: 'stNovo', CONFIRMADO: 'stPreparo', SAIU: 'stIndo', CANCELADO: 'stCancelado' } as const;
+const corStatus = () => ({ NOVO: cor.suave, CONFIRMADO: cor.alerta, SAIU: cor.ok, CANCELADO: cor.erro }) as const;
 
 export default function Pedidos() {
   useTema();
+  const { t } = useI18n();
+  const [repetindo, setRepetindo] = useState<PedidoView | null>(null);
+  const [erroRep, setErroRep] = useState<string | null>(null);
   const { width: largura } = useWindowDimensions();
   const comanda = useAtualizando(() => api<EstadoComanda>('/api/comanda'), 2500);
   // A conta é só leitura. Consultá-la também registra o evento "conta_consultada".
   const conta = useAtualizando(() => api<Conta>('/api/conta'), 15000);
   useExigirSessao(comanda.erro ?? conta.erro);
   const c = conta.dados;
+
+  async function repetir() {
+    const p = repetindo;
+    setRepetindo(null);
+    if (!p) return;
+    try {
+      await api('/api/pedidos', { metodo: 'POST', corpo: { itens: p.itens.map((i) => ({ itemId: i.itemId, qtd: i.qtd })) } });
+      setErroRep(null);
+    } catch (e) {
+      setErroRep((e as ErroApi).message);
+    }
+    comanda.recarregar();
+    conta.recarregar();
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: cor.fundo }}>
@@ -30,6 +50,7 @@ export default function Pedidos() {
           </View>
         </View>
 
+        {erroRep ? <View style={{ backgroundColor: cor.erroFundo, padding: 10, borderRadius: 10 }}><Text style={{ color: cor.erro, fontWeight: '700' }}>{erroRep}</Text></View> : null}
         <Text style={titulo()}>Pedidos</Text>
         {!comanda.dados ? <Esqueleto linhas={2} /> : comanda.dados.pedidos.length === 0 ? (
           <Text style={{ color: cor.suave }}>Nenhum pedido ainda. Vá ao cardápio para fazer o primeiro.</Text>
@@ -37,11 +58,14 @@ export default function Pedidos() {
           <View key={p.id} style={{ backgroundColor: cor.cartao, borderRadius: raio, padding: 14, ...sombra }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <Text style={{ fontWeight: '800', color: cor.tinta }}>Pedido {p.numero}</Text>
-              <Text style={{ fontWeight: '800', color: corStatus()[p.status] }}>{ROTULO[p.status]}</Text>
+              <Text style={{ fontWeight: '800', color: corStatus()[p.status] }}>{t(CHAVE[p.status])}</Text>
             </View>
             {p.itens.map((i, k) => (
-              <Text key={k} style={{ color: cor.suave, marginTop: 4 }}>{i.qtd}× {i.nome}{i.incluso ? '' : '  (fora do rodízio)'}</Text>
+              <Text key={k} style={{ color: cor.suave, marginTop: 4, textDecorationLine: p.status === 'CANCELADO' ? 'line-through' : 'none' }}>{i.qtd}× {i.nome}{i.incluso ? '' : '  (fora do rodízio)'}</Text>
             ))}
+            <Pressable onPress={() => setRepetindo(p)} style={{ alignSelf: 'flex-start', marginTop: 10, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, borderWidth: 1, borderColor: cor.primariaTexto }}>
+              <Text style={{ fontSize: 13, fontWeight: '800', color: cor.primariaTexto }}>{t('repetir')}</Text>
+            </Pressable>
           </View>
         ))}
 
@@ -59,6 +83,7 @@ export default function Pedidos() {
           </View>
         )}
       </ScrollView>
+      <Confirmacao aberto={!!repetindo} titulo={t('repTitulo')} texto={t('repTexto')} sim={t('sim')} voltar={t('voltar')} aoConfirmar={repetir} aoFechar={() => setRepetindo(null)} />
       <Nav />
     </View>
   );

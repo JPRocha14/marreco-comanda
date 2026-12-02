@@ -20,4 +20,9 @@ export class EstacaoController {
   saiu(@Param('id') id: string) {
     return this.svc.avancar(id, 'saiu');
   }
+
+  @Post('tickets/:id/cancelar')
+  cancelar(@Param('id') id: string) {
+    return this.svc.cancelar(id);
+  }
 }

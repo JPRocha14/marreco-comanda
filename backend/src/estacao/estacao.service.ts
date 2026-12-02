@@ -29,6 +29,7 @@ export class EstacaoService {
       include: incluir,
     });
     const saiu = await this.prisma.ticket.findMany({ where: { estacao, status: 'SAIU' }, orderBy: { saiuEm: 'desc' }, take: 10, include: incluir });
+    const cancelados = await this.prisma.ticket.findMany({ where: { estacao, status: 'CANCELADO' }, orderBy: { canceladoEm: 'desc' }, take: 10, include: incluir });
     const fmt = (t: (typeof abertos)[number]) => ({
       id: t.id,
       status: t.status,
@@ -38,12 +39,14 @@ export class EstacaoService {
       criadoEm: t.criadoEm,
       confirmadoEm: t.confirmadoEm,
       saiuEm: t.saiuEm,
+      canceladoEm: t.canceladoEm,
       itens: t.itens.map((i) => ({ nome: i.nome, qtd: i.qtd, incluso: i.incluso })),
     });
     return {
       novos: abertos.filter((t) => t.status === 'NOVO').map(fmt),
       confirmados: abertos.filter((t) => t.status === 'CONFIRMADO').map(fmt),
       sairam: saiu.map(fmt),
+      cancelados: cancelados.map(fmt),
     };
   }
 
@@ -70,5 +73,27 @@ export class EstacaoService {
       tela: ticket.estacao === 'BAR' ? 'bar' : 'cozinha',
     });
     return { id: ticketId, status: novo };
+  }
+
+  /** Cancelamento feito pela equipe (cozinha/bar). Vale em qualquer etapa, inclusive depois de "saiu" (regra provisória da demo). */
+  async cancelar(ticketId: string) {
+    const ticket = await this.prisma.ticket.findUnique({ where: { id: ticketId }, include: { comanda: true } });
+    if (!ticket) throw erro(404, 'TICKET_INEXISTENTE', 'Pedido não encontrado.');
+    if (ticket.status === 'CANCELADO') throw erro(409, 'STATUS_INVALIDO', 'Esse pedido já foi cancelado. Atualize a tela.');
+    const r = await this.prisma.ticket.updateMany({
+      where: { id: ticketId, status: { not: 'CANCELADO' } },
+      data: { status: 'CANCELADO', canceladoEm: new Date() },
+    });
+    if (r.count === 0) throw erro(409, 'STATUS_INVALIDO', 'Esse pedido já foi cancelado. Atualize a tela.');
+    await this.eventos.registrar({
+      tipo: 'pedido_cancelado',
+      comandaId: ticket.comandaId,
+      mesa: ticket.comanda.mesa,
+      pedidoId: ticket.pedidoId,
+      ticketId,
+      tela: ticket.estacao === 'BAR' ? 'bar' : 'cozinha',
+      dados: { statusAnterior: ticket.status },
+    });
+    return { id: ticketId, status: 'CANCELADO' as const };
   }
 }

@@ -17,6 +17,7 @@ enum StatusTicket {
   NOVO
   CONFIRMADO
   SAIU
+  CANCELADO
 }
 
 model Perfil {
@@ -89,6 +90,7 @@ model Ticket {
   criadoEm     DateTime     @default(now())
   confirmadoEm DateTime?
   saiuEm       DateTime?
+  canceladoEm  DateTime?
   itens        PedidoItem[]
 
   @@index([estacao, status])

@@ -23,3 +23,9 @@ PEPSI=$(get /api/cardapio | j '.categorias.find(c=>c.nome=="Não Alcoólicos").i
 echo "9 fora do rodízio: $(post /api/pedidos "{\"itens\":[{\"itemId\":\"$PEPSI\",\"qtd\":1}]}")"
 echo "9 conta:      $(get /api/conta | j '.totalCents')  (esperado 10208)"
 echo "bar:          $(get /api/estacoes/bar/tickets | j '.novos.map(t=>t.itens.map(i=>i.nome).join()).join("|")')"
+TB=$(get /api/estacoes/bar/tickets | j '.novos[0].id')
+echo "10 cancela a Pepsi (bar): $(post /api/tickets/$TB/cancelar '{}')"
+echo "10 conta sem a Pepsi: $(get /api/conta | j '.totalCents')  (esperado 9119, volta ao valor sem a Pepsi)"
+echo "10 cliente vê: $(get /api/comanda | j '.pedidos.map(p=>p.numero+":"+p.status).join(" ")')"
+echo "10 coluna Cancelados do bar: $(get /api/estacoes/bar/tickets | j '.cancelados.length')"
+echo "11 cancela de novo (erro): $(post /api/tickets/$TB/cancelar '{}' | j .codigo)"

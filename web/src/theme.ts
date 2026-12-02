@@ -4,14 +4,14 @@ const claro = {
   fundo: '#F5F3EA', cartao: '#FFFFFF', tinta: '#1F2A23', suave: '#6B756D', linha: '#DBD9CA',
   primaria: '#526758', primariaTexto: '#526758', destaque: '#CEB330',
   ok: '#2E7D4F', alerta: '#B45309', erro: '#B42318',
-  okFundo: '#DCFAE6', alertaFundo: '#FEF0C7', erroFundo: '#FEE4E2',
+  okFundo: '#DCFAE6', alertaFundo: '#FEF0C7', erroFundo: '#FEE4E2', bolaNova: '#526758', bolaConfirmada: '#E3B505',
   cozinha: '#526758', bar: '#8A6D12', sobreVerde: '#E8EDE9', sobreImagem: 'rgba(31,42,35,0.55)',
 };
 const escuro: typeof claro = {
   fundo: '#14191A', cartao: '#1D2426', tinta: '#EDEFE9', suave: '#9AA59C', linha: '#2D3835',
   primaria: '#526758', primariaTexto: '#8FB59B', destaque: '#CEB330',
   ok: '#6FCF97', alerta: '#F2B35E', erro: '#F28B82',
-  okFundo: '#1C3326', alertaFundo: '#3A2E12', erroFundo: '#3B1D1B',
+  okFundo: '#1C3326', alertaFundo: '#3A2E12', erroFundo: '#3B1D1B', bolaNova: '#8FB59B', bolaConfirmada: '#F5C842',
   cozinha: '#526758', bar: '#8A6D12', sobreVerde: '#E8EDE9', sobreImagem: 'rgba(10,14,12,0.6)',
 };
 export type Modo = 'claro' | 'escuro';

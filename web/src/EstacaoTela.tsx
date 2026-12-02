@@ -1,18 +1,24 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { api, ErroApi, TicketView, useAtualizando } from './api';
 import { Esqueleto } from './Esqueleto';
-import { hora, minutosDesde } from './format';
+import { cronometro, hora } from './format';
 import { cor, raio, sombra } from './theme';
 
 type Estacao = 'cozinha' | 'bar';
 
 export function EstacaoTela({ estacao }: { estacao: Estacao }) {
   const { dados, erro, recarregar } = useAtualizando(
-    () => api<{ novos: TicketView[]; confirmados: TicketView[]; sairam: TicketView[] }>(`/api/estacoes/${estacao}/tickets`),
+    () => api<{ novos: TicketView[]; confirmados: TicketView[]; sairam: TicketView[]; cancelados: TicketView[] }>(`/api/estacoes/${estacao}/tickets`),
     2000,
   );
   const [aviso, setAviso] = useState<string | null>(null);
+  const [agora, setAgora] = useState(Date.now());
+  const [cancelando, setCancelando] = useState<string | null>(null);
+  useEffect(() => {
+    const id = setInterval(() => setAgora(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
   const destaque = estacao === 'cozinha' ? cor.cozinha : cor.bar;
 
   async function avancar(t: TicketView) {
@@ -25,6 +31,17 @@ export function EstacaoTela({ estacao }: { estacao: Estacao }) {
     recarregar();
   }
 
+  async function cancelar(t: TicketView) {
+    try {
+      await api(`/api/tickets/${t.id}/cancelar`, { metodo: 'POST' });
+      setAviso(null);
+    } catch (e) {
+      setAviso((e as ErroApi).message);
+    }
+    setCancelando(null);
+    recarregar();
+  }
+
   async function reiniciar() {
     await api('/api/demo/reiniciar', { metodo: 'POST' });
     recarregar();
@@ -34,12 +51,39 @@ export function EstacaoTela({ estacao }: { estacao: Estacao }) {
     <View style={{ flex: 1, minWidth: 300 }}>
       <Text style={{ fontSize: 16, fontWeight: '900', color: cor.tinta, marginBottom: 10 }}>{titulo} {lista ? `(${lista.length})` : ''}</Text>
       {!lista ? <Esqueleto linhas={2} /> : lista.length === 0 ? <Text style={{ color: cor.suave }}>Nada por aqui.</Text> : lista.map((t) => {
-        const min = minutosDesde(t.criadoEm);
+        const ms = (iso: string) => new Date(iso).getTime();
+        const fim = t.status === 'SAIU' && t.saiuEm ? ms(t.saiuEm) : t.status === 'CANCELADO' && t.canceladoEm ? ms(t.canceladoEm) : agora;
+        const total = (fim - ms(t.criadoEm)) / 1000;
+        // alerta: Novos conta desde o pedido (2/3 min); Em preparo conta desde a confirmação (7/10 min)
+        const base = t.status === 'NOVO' ? total : t.status === 'CONFIRMADO' && t.confirmadoEm ? (agora - ms(t.confirmadoEm)) / 1000 : 0;
+        const [amarelo, vermelho] = t.status === 'NOVO' ? [120, 180] : [420, 600];
+        const ativo = t.status === 'NOVO' || t.status === 'CONFIRMADO';
+        const corTempo = ativo && base >= vermelho ? cor.erro : ativo && base >= amarelo ? cor.alerta : cor.suave;
+        const fundoTempo = ativo && base >= vermelho ? cor.erroFundo : ativo && base >= amarelo ? cor.alertaFundo : 'transparent';
         return (
-          <View key={t.id} style={{ backgroundColor: cor.cartao, borderRadius: raio, padding: 16, marginBottom: 12, borderLeftWidth: 6, borderLeftColor: destaque, ...sombra }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <View key={t.id} style={{ backgroundColor: cor.cartao, borderRadius: raio, padding: 16, marginBottom: 12, borderLeftWidth: 6, borderLeftColor: t.status === 'CANCELADO' ? cor.erro : destaque, opacity: t.status === 'CANCELADO' ? 0.8 : 1, ...sombra }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <Text style={{ fontSize: 24, fontWeight: '900', color: cor.tinta }}>Mesa {t.mesa}</Text>
-              <Text style={{ color: min >= 10 ? cor.erro : cor.suave, fontWeight: '700' }}>{hora(t.criadoEm)} · {min} min</Text>
+              <View style={{ alignItems: 'flex-end' }}>
+                <Text style={{ color: cor.suave, fontSize: 13 }}>Pedido às {hora(t.criadoEm)}</Text>
+                <Text style={{ color: corTempo, backgroundColor: fundoTempo, fontWeight: '900', fontSize: 20, paddingHorizontal: 8, borderRadius: 8, fontVariant: ['tabular-nums'] }}>{cronometro(total)}</Text>
+                {t.status !== 'CANCELADO' ? (
+                  cancelando === t.id ? (
+                    <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
+                      <Pressable onPress={() => cancelar(t)} style={{ backgroundColor: cor.erroFundo, borderRadius: 8, paddingVertical: 4, paddingHorizontal: 10 }}>
+                        <Text style={{ color: cor.erro, fontWeight: '800', fontSize: 12 }}>Sim, cancelar</Text>
+                      </Pressable>
+                      <Pressable onPress={() => setCancelando(null)} style={{ borderRadius: 8, paddingVertical: 4, paddingHorizontal: 8 }}>
+                        <Text style={{ color: cor.suave, fontSize: 12 }}>Voltar</Text>
+                      </Pressable>
+                    </View>
+                  ) : (
+                    <Pressable onPress={() => setCancelando(t.id)} accessibilityLabel="Cancelar pedido" style={{ backgroundColor: cor.erroFundo, borderRadius: 8, paddingVertical: 4, paddingHorizontal: 10, marginTop: 6 }}>
+                      <Text style={{ color: cor.erro, fontWeight: '700', fontSize: 12 }}>Cancelar pedido</Text>
+                    </Pressable>
+                  )
+                ) : null}
+              </View>
             </View>
             <Text style={{ color: cor.suave, marginBottom: 8 }}>{t.cliente} · pedido {t.pedidoNumero}</Text>
             {t.itens.map((i, k) => (
@@ -67,6 +111,7 @@ export function EstacaoTela({ estacao }: { estacao: Estacao }) {
         {coluna('Novos', dados?.novos, 'Confirmar')}
         {coluna('Em preparo', dados?.confirmados, 'Saiu')}
         {coluna('Saíram (últimos)', dados?.sairam, null)}
+        {coluna('Cancelados', dados?.cancelados, null)}
       </ScrollView>
       {estacao === 'cozinha' ? (
         <Pressable onPress={reiniciar} style={{ padding: 12, alignItems: 'center' }}>

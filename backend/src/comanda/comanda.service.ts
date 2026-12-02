@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import { Prisma } from '../generated/prisma/client';
 import { erro } from '../common/erro';
-import { BLOQUEIO_MINUTOS, MAX_TENTATIVAS, calcularConta, limiteDaLeva, validarPedido, type ItemCatalogo, type ItemSolicitado } from '../domain/regras';
+import { BLOQUEIO_MINUTOS, MAX_TENTATIVAS, calcularConta, limiteDaLeva, statusGeral, validarPedido, type ItemCatalogo, type ItemSolicitado } from '../domain/regras';
 import { EventosService } from '../eventos/eventos.service';
 import { PrismaService } from '../prisma/prisma.service';
 import menu from '../demo/menu.json';
@@ -113,13 +113,13 @@ export class ComandaService {
     };
   }
 
-  /** itens do rodízio pedidos cujo ticket ainda não "saiu": cada um ocupa uma vaga */
-  private async emPreparo(db: Tx | PrismaService, comandaId: string): Promise<number> {
-    const r = await db.pedidoItem.aggregate({
-      _sum: { qtd: true },
-      where: { incluso: true, pedido: { comandaId }, ticket: { status: { not: 'SAIU' } } },
-    });
-    return r._sum.qtd ?? 0;
+  /** itens do rodízio ainda não entregues: cada um ocupa uma vaga (cancelados e "saiu" liberam a vaga) */
+  private async vagasOcupadas(db: Tx | PrismaService, comandaId: string) {
+    const soma = async (status: 'NOVO' | 'CONFIRMADO') =>
+      (await db.pedidoItem.aggregate({ _sum: { qtd: true }, where: { incluso: true, pedido: { comandaId }, ticket: { status } } }))._sum.qtd ?? 0;
+    const novos = await soma('NOVO');
+    const confirmados = await soma('CONFIRMADO');
+    return { novos, confirmados, emPreparo: novos + confirmados };
   }
 
   async estado(comandaId: string) {
@@ -129,7 +129,7 @@ export class ComandaService {
       orderBy: { numero: 'desc' },
       include: { itens: true, tickets: true },
     });
-    const emPreparo = await this.emPreparo(this.prisma, comandaId);
+    const { novos, confirmados, emPreparo } = await this.vagasOcupadas(this.prisma, comandaId);
     const limite = limiteDaLeva(comanda.pessoas);
     return {
       numero: NUMERO_COMANDA_DEMO,
@@ -137,7 +137,7 @@ export class ComandaService {
       cliente: comanda.clienteNome,
       perfil: { id: comanda.perfil.id, nome: comanda.perfil.nome },
       pessoas: comanda.pessoas,
-      leva: { limite, emPreparo, disponiveis: Math.max(0, limite - emPreparo) },
+      leva: { limite, emPreparo, novos, confirmados, disponiveis: Math.max(0, limite - emPreparo) },
       pedidos: pedidos.map((p) => ({
         id: p.id,
         numero: p.numero,
@@ -145,14 +145,14 @@ export class ComandaService {
         temRodizio: p.temRodizio,
         status: statusGeral(p.tickets.map((t) => t.status)),
         tickets: p.tickets.map((t) => ({ estacao: t.estacao, status: t.status })),
-        itens: p.itens.map((i) => ({ nome: i.nome, qtd: i.qtd, incluso: i.incluso })),
+        itens: p.itens.map((i) => ({ itemId: i.itemId, nome: i.nome, qtd: i.qtd, incluso: i.incluso, cancelado: p.tickets.find((t) => t.id === i.ticketId)?.status === 'CANCELADO' })),
       })),
     };
   }
 
   async conta(comandaId: string, registrarEvento = false) {
     const comanda = await this.prisma.comanda.findUniqueOrThrow({ where: { id: comandaId }, include: { perfil: true } });
-    const itens = await this.prisma.pedidoItem.findMany({ where: { pedido: { comandaId } }, orderBy: { pedido: { numero: 'asc' } } });
+    const itens = await this.prisma.pedidoItem.findMany({ where: { pedido: { comandaId }, ticket: { status: { not: 'CANCELADO' } } }, orderBy: { pedido: { numero: 'asc' } } });
     // agrupa por item + condição para a conta ficar enxuta
     const mapa = new Map<string, { nome: string; qtd: number; precoUnitCents: number; incluso: boolean }>();
     for (const i of itens) {
@@ -180,7 +180,7 @@ export class ComandaService {
 
       const anteriores = await tx.pedidoItem.groupBy({
         by: ['itemId'],
-        where: { pedido: { comandaId }, incluso: true },
+        where: { pedido: { comandaId }, incluso: true, ticket: { status: { not: 'CANCELADO' } } },
         _sum: { qtd: true },
       });
       const jaPedidoRodizio = Object.fromEntries(anteriores.map((a) => [a.itemId, a._sum.qtd ?? 0]));
@@ -188,7 +188,7 @@ export class ComandaService {
       const r = validarPedido(solicitados, catalogo, {
         perfilId: comanda.perfilId,
         pessoas: comanda.pessoas,
-        emPreparo: await this.emPreparo(tx, comandaId),
+        emPreparo: (await this.vagasOcupadas(tx, comandaId)).emPreparo,
         jaPedidoRodizio,
       });
       if (!r.ok) return { recusa: r, mesa: comanda.mesa };
@@ -237,10 +237,4 @@ export class ComandaService {
     }
     return res;
   }
-}
-
-export function statusGeral(status: ('NOVO' | 'CONFIRMADO' | 'SAIU')[]): 'NOVO' | 'CONFIRMADO' | 'SAIU' {
-  if (status.length > 0 && status.every((s) => s === 'SAIU')) return 'SAIU';
-  if (status.every((s) => s === 'NOVO')) return 'NOVO';
-  return 'CONFIRMADO';
 }

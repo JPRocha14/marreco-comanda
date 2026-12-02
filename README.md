@@ -39,3 +39,9 @@ As fotos dos itens são as do cardápio do Marreco (137 itens têm foto; os dema
 
 ## Cabeçalho e menu lateral (igual ao site do cardápio)
 Logo, ☰ à esquerda da busca, busca de produtos, Aa (tamanho do texto, claro/escuro), idioma (pt-BR, pt-PT, en, es, fr, de), Instagram e compartilhar (no celular ficam no menu lateral), carrossel de fotos e menu lateral com Cardápio, Reservas, Delivery, WhatsApp, endereço, localização e horários. Tradução cobre a interface e os nomes das categorias; nomes e descrições dos itens ficam no texto original. Rode `npm run fotos` para baixar o carrossel e a logo.
+
+## Cancelamento, cronômetro e migration 0002
+- Cozinha e bar: cronômetro mm:ss por pedido (amarelo/vermelho: Novos 2/3 min; Em preparo 7/10 min após confirmar), botão "Cancelar pedido" (vale até em "Saíram") e coluna "Cancelados".
+- Cancelado sai da conta, libera a vaga do rodízio e aparece como "Cancelado" para o cliente. Só a equipe cancela.
+- Cliente: "Repetir pedido" e pop-up de confirmação ao enviar/repetir.
+- **Banco:** rode `npx prisma migrate deploy` (migration `0002_cancelamento`).

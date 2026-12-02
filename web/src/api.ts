@@ -57,12 +57,12 @@ export interface Categoria { nome: string; imagem: string; itens: ItemCardapio[]
 export interface Rodizio { perfilId: string; nome: string; precoCents: number; imagem: string; secoes: { titulo: string; itens: ItemCardapio[] }[] }
 export interface CardapioResp { rodizio: Rodizio; categorias: Categoria[] }
 export interface PedidoView {
-  id: string; numero: number; temRodizio: boolean; status: 'NOVO' | 'CONFIRMADO' | 'SAIU';
-  itens: { nome: string; qtd: number; incluso: boolean }[];
+  id: string; numero: number; temRodizio: boolean; status: 'NOVO' | 'CONFIRMADO' | 'SAIU' | 'CANCELADO';
+  itens: { itemId: string; nome: string; qtd: number; incluso: boolean; cancelado: boolean }[];
 }
 export interface EstadoComanda {
   numero: number; mesa: number; cliente: string; perfil: { id: string; nome: string }; pessoas: number;
-  leva: { limite: number; emPreparo: number; disponiveis: number }; pedidos: PedidoView[];
+  leva: { limite: number; emPreparo: number; novos: number; confirmados: number; disponiveis: number }; pedidos: PedidoView[];
 }
 export interface Conta {
   rodizioNome: string; pessoas: number; baseCents: number; extrasCents: number; subtotalCents: number;
@@ -70,7 +70,7 @@ export interface Conta {
   linhas: { nome: string; qtd: number; valorCents: number; incluso: boolean }[];
 }
 export interface TicketView {
-  id: string; status: 'NOVO' | 'CONFIRMADO' | 'SAIU'; mesa: number; cliente: string; pedidoNumero: number;
-  criadoEm: string; confirmadoEm: string | null; saiuEm: string | null;
+  id: string; status: 'NOVO' | 'CONFIRMADO' | 'SAIU' | 'CANCELADO'; mesa: number; cliente: string; pedidoNumero: number;
+  criadoEm: string; confirmadoEm: string | null; saiuEm: string | null; canceladoEm: string | null;
   itens: { nome: string; qtd: number; incluso: boolean }[];
 }

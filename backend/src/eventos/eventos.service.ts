@@ -12,6 +12,7 @@ export type TipoEvento =
   | 'pedido_recusado'
   | 'pedido_confirmado'
   | 'pedido_saiu'
+  | 'pedido_cancelado'
   | 'conta_consultada';
 
 export interface NovoEvento {

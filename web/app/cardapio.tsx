@@ -6,6 +6,7 @@ import { api, CardapioResp, ErroApi, EstadoComanda, ItemCardapio, useAtualizando
 import { Aviso } from '../src/Aviso';
 import { Carrossel } from '../src/Carrossel';
 import { Link } from 'expo-router';
+import { Confirmacao } from '../src/Confirmacao';
 import { Esqueleto } from '../src/Esqueleto';
 import { Foto } from '../src/Foto';
 import { brl } from '../src/format';
@@ -73,7 +74,10 @@ export default function Cardapio() {
     setCarrinho((c) => { const n = { ...c, [id]: novo }; if (novo === 0) delete n[id]; return n; });
   }
 
+  const [confirmar, setConfirmar] = useState(false);
+
   async function enviar() {
+    setConfirmar(false);
     setEnviando(true);
     setErro(null);
     try {
@@ -188,9 +192,12 @@ export default function Cardapio() {
               <View style={{ flex: 1, minWidth: 0 }} />
               <View style={{ flexDirection: 'row', gap: 3, flexShrink: 0 }}>
                 {Array.from({ length: leva.limite }).map((_, k) => {
-                  const estado = k < leva.emPreparo ? 'preparo' : k < leva.emPreparo + naLeva ? 'carrinho' : 'livre';
+                  const novos = leva.novos ?? 0;
+                  const estado = k < novos ? 'novo' : k < leva.emPreparo ? 'confirmado' : k < leva.emPreparo + naLeva ? 'carrinho' : 'livre';
+                  const preench = estado === 'novo' ? cor.bolaNova : estado === 'confirmado' ? cor.bolaConfirmada : estado === 'carrinho' ? cor.primariaTexto + '55' : 'transparent';
+                  const borda = estado === 'confirmado' ? cor.bolaConfirmada : cor.bolaNova;
                   const d = leva.limite <= 4 ? 11 : leva.limite <= 8 ? 8 : 6;
-                  return <View key={k} style={{ width: d, height: d, borderRadius: d / 2, borderWidth: 1.5, borderColor: estado === 'preparo' ? cor.alerta : cor.primariaTexto, backgroundColor: estado === 'preparo' ? cor.alerta : estado === 'carrinho' ? cor.primariaTexto : 'transparent' }} />;
+                  return <View key={k} style={{ width: d, height: d, borderRadius: d / 2, borderWidth: 1.5, borderColor: borda, backgroundColor: preench }} />;
                 })}
               </View>
               <Link href="/pedidos" replace asChild>
@@ -200,7 +207,7 @@ export default function Cardapio() {
               </Link>
             </View>
             <Text style={{ marginTop: 4, fontSize: 14, fontWeight: '800', color: leva.disponiveis === 0 ? cor.alerta : cor.ok }}>
-              {leva.disponiveis === 0 ? t('cheio') : t('vagas', { n: Math.max(0, leva.disponiveis - naLeva) })}
+              {leva.disponiveis === 0 ? t('cheio') : (() => { const n = Math.max(0, leva.disponiveis - naLeva); return n === 1 ? t('vaga1') : t('vagas', { n }); })()}
             </Text>
           </View>
         ) : null}
@@ -280,11 +287,12 @@ export default function Cardapio() {
       </ScrollView>
 
       {total > 0 ? (
-        <Pressable disabled={enviando} onPress={enviar} style={{ backgroundColor: enviando ? cor.suave : cor.primaria, margin: 12, padding: 16, borderRadius: raio, flexDirection: 'row', justifyContent: 'space-between', ...sombra }}>
+        <Pressable disabled={enviando} onPress={() => setConfirmar(true)} style={{ backgroundColor: enviando ? cor.suave : cor.primaria, margin: 12, padding: 16, borderRadius: raio, flexDirection: 'row', justifyContent: 'space-between', ...sombra }}>
           <Text style={{ color: '#fff', fontWeight: '900', fontSize: 16 }}>{enviando ? t('enviando') : `${t('enviar')} · ${total} ${total === 1 ? t('item') : t('itens')}`}</Text>
           {foraCents > 0 ? <Text style={{ color: '#fff', fontWeight: '700' }}>+ {brl(foraCents)}</Text> : null}
         </Pressable>
       ) : null}
+      <Confirmacao aberto={confirmar} titulo={t('confTitulo')} texto={t('confTexto')} sim={t('sim')} voltar={t('voltar')} aoConfirmar={enviar} aoFechar={() => setConfirmar(false)} />
       <Nav />
     </View>
   );

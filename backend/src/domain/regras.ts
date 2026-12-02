@@ -150,7 +150,16 @@ export function calcularConta(
   };
 }
 
-export function proximoStatus(atual: 'NOVO' | 'CONFIRMADO' | 'SAIU', acao: 'confirmar' | 'saiu') {
+export function proximoStatus(atual: 'NOVO' | 'CONFIRMADO' | 'SAIU' | 'CANCELADO', acao: 'confirmar' | 'saiu') {
   if (acao === 'confirmar') return atual === 'NOVO' ? 'CONFIRMADO' : null;
   return atual === 'CONFIRMADO' ? 'SAIU' : null;
+}
+
+/** Status do pedido para o cliente. Tickets cancelados não contam; se todos foram cancelados, o pedido é "CANCELADO". */
+export function statusGeral(status: ('NOVO' | 'CONFIRMADO' | 'SAIU' | 'CANCELADO')[]): 'NOVO' | 'CONFIRMADO' | 'SAIU' | 'CANCELADO' {
+  const ativos = status.filter((s) => s !== 'CANCELADO');
+  if (status.length > 0 && ativos.length === 0) return 'CANCELADO';
+  if (ativos.every((s) => s === 'SAIU')) return 'SAIU';
+  if (ativos.every((s) => s === 'NOVO')) return 'NOVO';
+  return 'CONFIRMADO';
 }
