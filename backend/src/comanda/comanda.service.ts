@@ -110,11 +110,13 @@ export class ComandaService {
     };
   }
 
-  private async levaAberta(db: Tx | PrismaService, comandaId: string): Promise<boolean> {
-    const n = await db.ticket.count({
-      where: { comandaId, estacao: 'COZINHA', status: { not: 'SAIU' }, pedido: { temRodizio: true } },
+  /** itens do rodízio pedidos cujo ticket ainda não "saiu": cada um ocupa uma vaga */
+  private async emPreparo(db: Tx | PrismaService, comandaId: string): Promise<number> {
+    const r = await db.pedidoItem.aggregate({
+      _sum: { qtd: true },
+      where: { incluso: true, pedido: { comandaId }, ticket: { status: { not: 'SAIU' } } },
     });
-    return n > 0;
+    return r._sum.qtd ?? 0;
   }
 
   async estado(comandaId: string) {
@@ -124,15 +126,14 @@ export class ComandaService {
       orderBy: { numero: 'desc' },
       include: { itens: true, tickets: true },
     });
-    const levaAberta = await this.levaAberta(this.prisma, comandaId);
-    const jaNaLeva = pedidos.filter((p) => p.temRodizio && p.tickets.some((t) => t.estacao === 'COZINHA' && t.status !== 'SAIU'));
-    const levaUsados = jaNaLeva.reduce((s, p) => s + p.itens.filter((i) => i.incluso).reduce((a, i) => a + i.qtd, 0), 0);
+    const emPreparo = await this.emPreparo(this.prisma, comandaId);
+    const limite = limiteDaLeva(comanda.pessoas);
     return {
       mesa: comanda.mesa,
       cliente: comanda.clienteNome,
       perfil: { id: comanda.perfil.id, nome: comanda.perfil.nome },
       pessoas: comanda.pessoas,
-      leva: { limite: limiteDaLeva(comanda.pessoas), aberta: levaAberta, usados: levaUsados },
+      leva: { limite, emPreparo, disponiveis: Math.max(0, limite - emPreparo) },
       pedidos: pedidos.map((p) => ({
         id: p.id,
         numero: p.numero,
@@ -165,7 +166,7 @@ export class ComandaService {
 
   async criarPedido(comandaId: string, solicitados: ItemSolicitado[]) {
     const res = await this.prisma.$transaction(async (tx) => {
-      // trava a comanda: se dois celulares enviarem juntos, o primeiro vence e o segundo vê "leva aberta"
+      // trava a comanda: se dois celulares enviarem juntos, o primeiro vence e o segundo vê as vagas já ocupadas
       await tx.$queryRaw`SELECT id FROM "Comanda" WHERE id = ${comandaId} FOR UPDATE`;
       const comanda = await tx.comanda.findUniqueOrThrow({ where: { id: comandaId } });
 
@@ -183,7 +184,7 @@ export class ComandaService {
       const r = validarPedido(solicitados, catalogo, {
         perfilId: comanda.perfilId,
         pessoas: comanda.pessoas,
-        levaAberta: await this.levaAberta(tx, comandaId),
+        emPreparo: await this.emPreparo(tx, comandaId),
         jaPedidoRodizio,
       });
       if (!r.ok) return { recusa: r, mesa: comanda.mesa };
@@ -228,7 +229,7 @@ export class ComandaService {
       // fora da transação: o rollback não pode apagar o registro da recusa
       const { recusa, mesa } = res;
       await this.eventos.registrar({ tipo: 'pedido_recusado', comandaId, mesa, tela: 'cliente', dados: { codigo: recusa.codigo } });
-      throw erro(recusa.codigo === 'LEVA_ABERTA' ? 409 : 422, recusa.codigo, recusa.mensagem);
+      throw erro(recusa.codigo === 'LEVA_CHEIA' ? 409 : 422, recusa.codigo, recusa.mensagem);
     }
     return res;
   }

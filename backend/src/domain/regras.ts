@@ -1,7 +1,7 @@
 // Regras de negócio do MVP, em funções puras (sem banco), para testar fácil.
 // Referências: RN-xx no documento "Marreco: Comanda Digital, requisitos do MVP de demonstração".
 
-export const ITENS_POR_PESSOA_NA_LEVA = 4; // RN: leva = 4 itens por pessoa da comanda
+export const ITENS_POR_PESSOA_NA_LEVA = 4; // RN: até 4 itens do rodízio em preparo por pessoa; cada item que sai libera uma vaga
 export const MAX_TENTATIVAS = 5; // RN: 5 erros bloqueiam a comanda
 export const BLOQUEIO_MINUTOS = 15; // PREMISSA a validar com o Marreco (duração do bloqueio)
 export const QTD_MAXIMA_POR_ITEM = 20;
@@ -38,8 +38,8 @@ export function limiteDaLeva(pessoas: number): number {
 export interface ContextoPedido {
   perfilId: string;
   pessoas: number;
-  /** existe leva do rodízio cujo item ainda não foi marcado como "saiu" pela cozinha */
-  levaAberta: boolean;
+  /** itens do rodízio já pedidos que a cozinha ainda não marcou como "saiu" (ocupam vaga) */
+  emPreparo: number;
   /** quanto de cada item incluso já foi pedido na comanda (para o limite por pessoa) */
   jaPedidoRodizio: Record<string, number>;
 }
@@ -86,19 +86,16 @@ export function validarPedido(
   }
 
   if (rodizioQtd > 0) {
-    if (ctx.levaAberta) {
-      return {
-        ok: false,
-        codigo: 'LEVA_ABERTA',
-        mensagem: 'Aguarde o pedido anterior para pedir mais do rodízio.',
-      };
-    }
     const limite = limiteDaLeva(ctx.pessoas);
-    if (rodizioQtd > limite) {
+    const vagas = Math.max(0, limite - ctx.emPreparo);
+    if (rodizioQtd > vagas) {
       return {
         ok: false,
-        codigo: 'LEVA_EXCEDIDA',
-        mensagem: `A leva tem no máximo ${limite} itens do rodízio.`,
+        codigo: 'LEVA_CHEIA',
+        mensagem:
+          vagas === 0
+            ? `Você já tem ${limite} itens em preparo. Assim que algum sair, você pode pedir mais.`
+            : `Você pode pedir mais ${vagas} ${vagas === 1 ? 'item' : 'itens'} do rodízio agora (${ctx.emPreparo} em preparo).`,
       };
     }
   }

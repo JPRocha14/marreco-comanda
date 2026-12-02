@@ -1,8 +1,9 @@
 import type React from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 import { api, ErroApi, sessao } from '../../src/api';
+import { Text } from '../../src/ui';
 import { cor, raio, sombra } from '../../src/theme';
 
 export default function Validacao() {

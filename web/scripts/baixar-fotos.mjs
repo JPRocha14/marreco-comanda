@@ -10,8 +10,8 @@ const BASE = 'https://static.nossomenu.app/img/';
 const destino = path.join(aqui, '../public/fotos');
 
 const arquivos = new Set([menu.rodizioImagem, ...menu.categorias.map((c) => c.imagem), ...menu.itens.map((i) => i.foto).filter(Boolean)]);
-const logo = 'logomarca_25_1777398674.png';
-const lista = [...arquivos, logo];
+const extras = [...menu.carrossel, menu.logo, 'logomarca_25_1777398674.png'];
+const lista = [...new Set([...arquivos, ...extras])];
 
 let ok = 0, existentes = 0;
 const falhas = [];

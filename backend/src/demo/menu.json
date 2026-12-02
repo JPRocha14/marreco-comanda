@@ -1258,7 +1258,7 @@
   {
    "id": "suco-de-limao-siciliano",
    "nome": "Suco de Limão Siciliano",
-   "descricao": "Sem variação",
+   "descricao": null,
    "categoria": "Sucos",
    "ordemCategoria": 11,
    "precoCents": 890,
@@ -2019,5 +2019,11 @@
    "imagem": "cat/cat_69f0fa1a43b932.44447107.webp"
   }
  ],
- "rodizioImagem": "cat/cat_69f0fad2067769.63111911.webp"
+ "rodizioImagem": "cat/cat_69f0fad2067769.63111911.webp",
+ "carrossel": [
+  "1777401353_df238afe247ed6268184.jpg",
+  "1781488691_56b021952b53d3ac9cd5.jpg",
+  "1781488699_43ed1fad34f483876535.jpg"
+ ],
+ "logo": "logo_inteira_25_1777398672.png"
 }

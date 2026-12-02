@@ -1,19 +1,29 @@
 import type React from 'react';
 import { useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, Text, View } from 'react-native';
+import { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, View } from 'react-native';
 import { api, CardapioResp, ErroApi, EstadoComanda, ItemCardapio, useAtualizando } from '../src/api';
+import { Carrossel } from '../src/Carrossel';
 import { Esqueleto } from '../src/Esqueleto';
 import { Foto } from '../src/Foto';
 import { brl } from '../src/format';
+import { useI18n } from '../src/i18n';
+import { MenuLateral } from '../src/MenuLateral';
 import { Nav } from '../src/Nav';
+import { useTema } from '../src/tema';
 import { cor, raio, sombra } from '../src/theme';
+import { Topo } from '../src/Topo';
+import { Text } from '../src/ui';
 import { useExigirSessao } from '../src/useSessao';
 
 const RODIZIO = '__rodizio__';
 
 export default function Cardapio() {
   const router = useRouter();
+  useTema(); // redesenha ao trocar claro/escuro
+  const { t, cat } = useI18n();
+  const [busca, setBusca] = useState('');
+  const [menuAberto, setMenuAberto] = useState(false);
   const cardapio = useAtualizando(() => api<CardapioResp>('/api/cardapio'), 60000);
   const comanda = useAtualizando(() => api<EstadoComanda>('/api/comanda'), 3000);
   useExigirSessao(cardapio.erro ?? comanda.erro);
@@ -45,8 +55,8 @@ export default function Cardapio() {
     const item = itens.get(id)!;
     const novo = Math.max(0, (carrinho[id] ?? 0) + d);
     if (d > 0 && item.incluso) {
-      if (leva && naLeva >= leva.limite) { setErro(`A leva tem no máximo ${leva.limite} itens.`); return; }
-      if (item.maxPorPessoaRodizio && novo > item.maxPorPessoaRodizio * pessoas) { setErro(`${item.nome}: no máximo ${item.maxPorPessoaRodizio} por pessoa.`); return; }
+      if (leva && naLeva >= leva.disponiveis) { setErro(leva.disponiveis === 0 ? t('cheio') : t('limiteLeva', { n: leva.disponiveis })); return; }
+      if (item.maxPorPessoaRodizio && novo > item.maxPorPessoaRodizio * pessoas) { setErro(t('maxPessoa', { nome: item.nome, n: item.maxPorPessoaRodizio })); return; }
     }
     setErro(null);
     setCarrinho((c) => { const n = { ...c, [id]: novo }; if (novo === 0) delete n[id]; return n; });
@@ -106,7 +116,7 @@ export default function Cardapio() {
           <Text style={{ fontSize: 16, fontWeight: '700', color: cor.tinta }}>{i.nome}</Text>
           {i.descricao ? <Text numberOfLines={2} style={{ color: cor.suave, fontSize: 13, marginTop: 2 }}>{i.descricao}</Text> : null}
           <Text style={{ marginTop: 6, fontWeight: '800', color: i.incluso ? cor.ok : cor.tinta }}>
-            {i.incluso ? 'Incluso no rodízio' : brl(i.precoCents ?? 0)}
+            {i.incluso ? t('incluso') : brl(i.precoCents ?? 0)}
           </Text>
         </View>
         <View style={{ alignItems: 'center', gap: 6 }}>
@@ -122,24 +132,40 @@ export default function Cardapio() {
     );
   };
 
+  const termo = busca.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const buscando = termo.length > 0;
+  const achados = useMemo(() => {
+    if (!buscando || !dados) return [];
+    const norm = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return dados.categorias.flatMap((c) => c.itens).filter((i) => norm(i.nome).includes(termo) || norm(i.descricao ?? '').includes(termo));
+  }, [buscando, dados, termo]);
+
   const abas = dados ? [{ id: RODIZIO, nome: dados.rodizio.nome, imagem: dados.rodizio.imagem }, ...dados.categorias.map((c) => ({ id: c.nome, nome: c.nome, imagem: c.imagem }))] : [];
 
   return (
-    <View style={{ flex: 1 }}>
-      <View style={{ padding: 16, backgroundColor: cor.cartao }}>
-        <Text style={{ fontSize: 13, color: cor.suave }}>Mesa {comanda.dados?.mesa ?? '–'} · {comanda.dados?.cliente ?? ''}</Text>
+    <View style={{ flex: 1, backgroundColor: cor.fundo }}>
+      <Topo busca={busca} setBusca={setBusca} abrirMenu={() => setMenuAberto(true)} />
+      <MenuLateral aberto={menuAberto} fechar={() => setMenuAberto(false)} irCardapio={() => { setBusca(''); lista.current?.scrollTo({ y: 0, animated: true }); }} />
+      <View style={{ paddingHorizontal: 16, paddingVertical: 10, backgroundColor: cor.cartao, borderTopWidth: 1, borderTopColor: cor.linha }}>
+        <Text style={{ fontSize: 13, color: cor.suave }}>{t('mesa')} {comanda.dados?.mesa ?? '–'} · {comanda.dados?.cliente ?? ''}</Text>
         {leva ? (
-          <View style={{ marginTop: 6, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ backgroundColor: leva.aberta ? '#FEF0C7' : '#DCFAE6', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 }}>
-              <Text style={{ fontWeight: '700', color: leva.aberta ? cor.alerta : cor.ok, fontSize: 13 }}>{leva.aberta ? 'Leva em andamento' : 'Leva liberada'}</Text>
+          <View style={{ marginTop: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              {Array.from({ length: leva.limite }).map((_, k) => {
+                const estado = k < leva.emPreparo ? 'preparo' : k < leva.emPreparo + naLeva ? 'carrinho' : 'livre';
+                return <View key={k} style={{ width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: estado === 'preparo' ? cor.alerta : cor.primariaTexto, backgroundColor: estado === 'preparo' ? cor.alerta : estado === 'carrinho' ? cor.primariaTexto : 'transparent' }} />;
+              })}
+              <Text style={{ color: cor.suave, fontSize: 13, marginLeft: 4 }}>{t('preparo')}: {leva.emPreparo} {t('de')} {leva.limite}</Text>
             </View>
-            <Text style={{ color: cor.suave, fontSize: 13 }}>Nesta leva: {naLeva} de {leva.limite}</Text>
+            <Text style={{ marginTop: 4, fontSize: 13, fontWeight: '700', color: leva.disponiveis === 0 ? cor.alerta : cor.ok }}>
+              {leva.disponiveis === 0 ? t('cheio') : t('vagas', { n: leva.disponiveis - naLeva })}
+            </Text>
           </View>
         ) : null}
       </View>
 
       {/* Rolagem lateral dos tópicos, como no cardápio do site */}
-      <View style={{ backgroundColor: cor.cartao, borderBottomWidth: 1, borderBottomColor: cor.linha }}>
+      <View style={{ backgroundColor: cor.cartao, borderBottomWidth: 1, borderBottomColor: cor.linha, display: buscando ? 'none' : 'flex' }}>
         <ScrollView ref={barra} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ padding: 10, gap: 8 }}>
           {abas.length === 0 ? <View style={{ height: 78, width: 300 }} /> : abas.map((a) => {
             const ativa = a.id === aba;
@@ -147,14 +173,14 @@ export default function Cardapio() {
               <Pressable key={a.id} onPress={() => irPara(a.id)} onLayout={(e) => { xDaAba.current[a.id] = { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width }; }} style={{ width: a.id === RODIZIO ? 190 : 150, height: 78, borderRadius: 14, overflow: 'hidden', borderWidth: 3, borderColor: ativa ? cor.destaque : 'transparent', backgroundColor: cor.primaria, justifyContent: 'flex-end' }}>
                 <Foto arquivo={a.imagem} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
                 <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: ativa ? 'rgba(31,42,35,0.35)' : 'rgba(31,42,35,0.55)' }} />
-                <Text numberOfLines={2} style={{ color: '#fff', fontWeight: '800', fontSize: 14, padding: 8 }}>{a.nome}</Text>
+                <Text numberOfLines={2} style={{ color: '#fff', fontWeight: '800', fontSize: 14, padding: 8 }}>{a.id === RODIZIO ? a.nome : cat(a.nome)}</Text>
               </Pressable>
             );
           })}
         </ScrollView>
       </View>
 
-      {erro ? <View style={{ backgroundColor: '#FEE4E2', padding: 12 }}><Text style={{ color: cor.erro, fontWeight: '700' }}>{erro}</Text></View> : null}
+      {erro ? <View style={{ backgroundColor: cor.erroFundo, padding: 12 }}><Text style={{ color: cor.erro, fontWeight: '700' }}>{erro}</Text></View> : null}
 
       <ScrollView
         ref={lista}
@@ -164,23 +190,29 @@ export default function Cardapio() {
         style={{ flex: 1 }}
       >
         <View style={{ maxWidth: 640, width: '100%', alignSelf: 'center' }}>
-          {!dados ? <Esqueleto linhas={6} /> : (
+          {!dados ? <Esqueleto linhas={6} /> : buscando ? (
             <>
+              <Text style={tituloSecao()}>{t('resultados')}</Text>
+              {achados.length === 0 ? <Text style={{ padding: 16, color: cor.suave }}>{t('nenhum')}</Text> : achados.map(linha)}
+            </>
+          ) : (
+            <>
+              <Carrossel />
               <View onLayout={aoMedir(RODIZIO)}>
                 <View style={{ margin: 12, padding: 16, borderRadius: raio, backgroundColor: cor.primaria }}>
                   <Text style={{ color: '#fff', fontSize: 20, fontWeight: '900' }}>{dados.rodizio.nome}</Text>
-                  <Text style={{ color: '#E8EDE9', marginTop: 4 }}>{brl(dados.rodizio.precoCents)} por pessoa · até 4 itens por pessoa em cada leva. Tudo abaixo está incluso.</Text>
+                  <Text style={{ color: '#E8EDE9', marginTop: 4 }}>{brl(dados.rodizio.precoCents)} {t('rodizioInfo')}</Text>
                 </View>
                 {dados.rodizio.secoes.map((sec) => (
                   <View key={sec.titulo}>
-                    <Text style={tituloSecao}>{sec.titulo}</Text>
+                    <Text style={tituloSecao()}>{sec.titulo}</Text>
                     {sec.itens.map(linha)}
                   </View>
                 ))}
               </View>
               {dados.categorias.map((c) => (
                 <View key={c.nome} onLayout={aoMedir(c.nome)}>
-                  <Text style={[tituloSecao, { fontSize: 18, paddingTop: 28 }]}>{c.nome}</Text>
+                  <Text style={[tituloSecao(), { fontSize: 18, paddingTop: 28 }]}>{cat(c.nome)}</Text>
                   {c.itens.map(linha)}
                 </View>
               ))}
@@ -191,7 +223,7 @@ export default function Cardapio() {
 
       {total > 0 ? (
         <Pressable disabled={enviando} onPress={enviar} style={{ backgroundColor: enviando ? cor.suave : cor.primaria, margin: 12, padding: 16, borderRadius: raio, flexDirection: 'row', justifyContent: 'space-between', ...sombra }}>
-          <Text style={{ color: '#fff', fontWeight: '900', fontSize: 16 }}>{enviando ? 'Enviando…' : `Enviar pedido · ${total} ${total === 1 ? 'item' : 'itens'}`}</Text>
+          <Text style={{ color: '#fff', fontWeight: '900', fontSize: 16 }}>{enviando ? t('enviando') : `${t('enviar')} · ${total} ${total === 1 ? t('item') : t('itens')}`}</Text>
           {foraCents > 0 ? <Text style={{ color: '#fff', fontWeight: '700' }}>+ {brl(foraCents)}</Text> : null}
         </Pressable>
       ) : null}
@@ -200,6 +232,6 @@ export default function Cardapio() {
   );
 }
 
-const tituloSecao = { fontSize: 15, fontWeight: '900' as const, color: cor.primaria, textTransform: 'uppercase' as const, letterSpacing: 0.6, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 8 };
+const tituloSecao = () => ({ fontSize: 15, fontWeight: '900' as const, color: cor.primariaTexto, textTransform: 'uppercase' as const, letterSpacing: 0.6, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 8 });
 const botao = (cheio: boolean) => ({ width: 38, height: 38, borderRadius: 19, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: cheio ? cor.primaria : cor.fundo, borderWidth: cheio ? 0 : 1, borderColor: cor.linha });
 const txtBotao = (cheio: boolean) => ({ fontSize: 22, fontWeight: '800' as const, color: cheio ? '#fff' : cor.tinta, marginTop: -2 });

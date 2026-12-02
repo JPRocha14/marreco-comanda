@@ -11,7 +11,7 @@ const cat = new Map<string, ItemCatalogo>(
     { id: 'pepsi', nome: 'Pepsi Lata', precoCents: 990, perfisIncluso: [], maxPorPessoaRodizio: null },
   ].map((i) => [i.id, i]),
 );
-const base = { perfilId: ENT, pessoas: 1, levaAberta: false, jaPedidoRodizio: {} as Record<string, number> };
+const base = { perfilId: ENT, pessoas: 1, emPreparo: 0, jaPedidoRodizio: {} as Record<string, number> };
 
 describe('validarPedido', () => {
   it('aceita 4 itens do rodízio com repetição', () => {
@@ -24,18 +24,23 @@ describe('validarPedido', () => {
   });
   it('recusa mais de 4 itens por pessoa na leva', () => {
     const r = validarPedido([{ itemId: 'lord', qtd: 5 }], cat, base);
-    expect(r).toMatchObject({ ok: false, codigo: 'LEVA_EXCEDIDA' });
+    expect(r).toMatchObject({ ok: false, codigo: 'LEVA_CHEIA' });
   });
   it('limite sobe com o número de pessoas (N×4)', () => {
     expect(limiteDaLeva(2)).toBe(8);
     expect(validarPedido([{ itemId: 'lord', qtd: 8 }], cat, { ...base, pessoas: 2 }).ok).toBe(true);
   });
-  it('recusa rodízio com leva em aberto, mas libera item de fora', () => {
-    expect(validarPedido([{ itemId: 'lord', qtd: 1 }], cat, { ...base, levaAberta: true })).toMatchObject({
-      ok: false,
-      codigo: 'LEVA_ABERTA',
-    });
-    const fora = validarPedido([{ itemId: 'pepsi', qtd: 1 }], cat, { ...base, levaAberta: true });
+  it('permite pedir aos poucos: 1 item agora, mais 3 depois, até fechar 4 em preparo', () => {
+    expect(validarPedido([{ itemId: 'lord', qtd: 1 }], cat, { ...base, emPreparo: 0 }).ok).toBe(true);
+    expect(validarPedido([{ itemId: 'lord', qtd: 1 }], cat, { ...base, emPreparo: 1 }).ok).toBe(true);
+    expect(validarPedido([{ itemId: 'lord', qtd: 2 }], cat, { ...base, emPreparo: 2 }).ok).toBe(true);
+    expect(validarPedido([{ itemId: 'lord', qtd: 3 }], cat, { ...base, emPreparo: 2 })).toMatchObject({ ok: false, codigo: 'LEVA_CHEIA' });
+  });
+  it('com 4 em preparo recusa rodízio; quando um sai (3 em preparo) libera 1; item de fora sempre passa', () => {
+    expect(validarPedido([{ itemId: 'lord', qtd: 1 }], cat, { ...base, emPreparo: 4 })).toMatchObject({ ok: false, codigo: 'LEVA_CHEIA' });
+    expect(validarPedido([{ itemId: 'lord', qtd: 1 }], cat, { ...base, emPreparo: 3 }).ok).toBe(true);
+    expect(validarPedido([{ itemId: 'lord', qtd: 2 }], cat, { ...base, emPreparo: 3 })).toMatchObject({ ok: false, codigo: 'LEVA_CHEIA' });
+    const fora = validarPedido([{ itemId: 'pepsi', qtd: 1 }], cat, { ...base, emPreparo: 4 });
     expect(fora.ok).toBe(true);
     if (fora.ok) expect(fora.itens[0]).toMatchObject({ incluso: false, precoUnitCents: 990 });
   });

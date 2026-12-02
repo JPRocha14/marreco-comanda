@@ -9,15 +9,15 @@ echo "1 QR:         $(get /api/qr/demo-mesa-14)"
 echo "2 dígitos errados: $(post /api/validar '{"qrToken":"demo-mesa-14","digitos":"1111"}')"
 S=$(post /api/validar '{"qrToken":"demo-mesa-14","digitos":"4444"}' | j .sessao); echo "2 validado:   sessão ${S:0:8}…"
 echo "3 cardápio:   $(get /api/cardapio | j '.categorias.length') categorias; 1ª = $(get /api/cardapio | j '.categorias[0].nome')"
-M=$(get /api/cardapio | j '.categorias[0].itens.slice(0,2).map(i=>i.id).join(",")'); A=${M%,*}; Bm=${M#*,}
-echo "4 pede 4:     $(post /api/pedidos "{\"itens\":[{\"itemId\":\"$A\",\"qtd\":2},{\"itemId\":\"$Bm\",\"qtd\":2}]}")"
+M=$(get /api/cardapio | j '.rodizio.secoes[0].itens.slice(0,2).map(i=>i.id).join(",")'); A=${M%,*}; Bm=${M#*,}
+echo "4 pede só 1:   $(post /api/pedidos "{\"itens\":[{\"itemId\":\"$A\",\"qtd\":1}]}")"
 echo "5 cozinha:    $(get /api/estacoes/cozinha/tickets | j '.novos.map(t=>"mesa "+t.mesa+" "+t.cliente+": "+t.itens.map(i=>i.qtd+"x "+i.nome).join(", ")).join(" | ")')"
-echo "6 pede mais:  $(post /api/pedidos "{\"itens\":[{\"itemId\":\"$A\",\"qtd\":1}]}")"
+echo "6 depois pede mais 3: $(post /api/pedidos "{\"itens\":[{\"itemId\":\"$Bm\",\"qtd\":3}]}" | j .numero)  vagas: $(get /api/comanda | j '.leva.disponiveis') (esperado 0)"
+echo "6 com 4 em preparo, pedir mais: $(post /api/pedidos "{\"itens\":[{\"itemId\":\"$A\",\"qtd\":1}]}" | j .codigo)  (esperado LEVA_CHEIA)"
 T=$(get /api/estacoes/cozinha/tickets | j '.novos[0].id')
 echo "7 confirma:   $(post /api/tickets/$T/confirmar '{}')"
-echo "7 ainda bloqueado: $(post /api/pedidos "{\"itens\":[{\"itemId\":\"$A\",\"qtd\":1}]}" | j .codigo)"
-echo "7 saiu:       $(post /api/tickets/$T/saiu '{}')"
-echo "8 nova leva:  $(post /api/pedidos "{\"itens\":[{\"itemId\":\"$A\",\"qtd\":4}]}")"
+echo "7 saiu (1 item): $(post /api/tickets/$T/saiu '{}')  vagas: $(get /api/comanda | j '.leva.disponiveis') (esperado 1)"
+echo "8 pede 1 que liberou: $(post /api/pedidos "{\"itens\":[{\"itemId\":\"$A\",\"qtd\":1}]}" | j .numero)"
 echo "8 conta:      $(get /api/conta)"
 PEPSI=$(get /api/cardapio | j '.categorias.find(c=>c.nome=="Não Alcoólicos").itens.find(i=>/pepsi/i.test(i.nome)).id')
 echo "9 fora do rodízio: $(post /api/pedidos "{\"itens\":[{\"itemId\":\"$PEPSI\",\"qtd\":1}]}")"
