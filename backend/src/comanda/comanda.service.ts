@@ -14,6 +14,9 @@ const FOTOS = new Map((menu.itens as { id: string; foto?: string }[]).filter((i)
 const CATEGORIAS = menu.categorias as { nome: string; ordem: number; imagem: string }[];
 const RODIZIO_IMAGEM = menu.rodizioImagem;
 
+// Número da comanda impressa/escaneada (fictício na demonstração; no produto vem do cadastro da comanda).
+const NUMERO_COMANDA_DEMO = 173;
+
 @Injectable()
 export class ComandaService {
   constructor(
@@ -129,6 +132,7 @@ export class ComandaService {
     const emPreparo = await this.emPreparo(this.prisma, comandaId);
     const limite = limiteDaLeva(comanda.pessoas);
     return {
+      numero: NUMERO_COMANDA_DEMO,
       mesa: comanda.mesa,
       cliente: comanda.clienteNome,
       perfil: { id: comanda.perfil.id, nome: comanda.perfil.nome },

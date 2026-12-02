@@ -1,7 +1,7 @@
 import type React from 'react';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, View } from 'react-native';
+import { useWindowDimensions, LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, View } from 'react-native';
 import { api, CardapioResp, ErroApi, EstadoComanda, ItemCardapio, useAtualizando } from '../src/api';
 import { Carrossel } from '../src/Carrossel';
 import { Link } from 'expo-router';
@@ -26,6 +26,7 @@ export default function Cardapio() {
   const router = useRouter();
   useTema(); // redesenha ao trocar claro/escuro
   const { t, cat } = useI18n();
+  const { width: largura } = useWindowDimensions();
   const [busca, setBusca] = useState('');
   const [menuAberto, setMenuAberto] = useState(false);
   const [aberto, setAberto] = useState<string | null>(null);
@@ -173,7 +174,12 @@ export default function Cardapio() {
       style={{ backgroundColor: cor.cartao, borderBottomWidth: 1, borderBottomColor: cor.linha, zIndex: 10 }}
     >
       <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8 }}>
-        <Text style={{ fontSize: 17, fontWeight: '800', color: cor.tinta }}>{comanda.dados?.cliente ?? ''} · {t('mesa')} {comanda.dados?.mesa ?? '–'}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <Text numberOfLines={1} style={{ flexShrink: 1, fontSize: largura < 360 ? 15 : 17, fontWeight: '800', color: cor.tinta }}>{comanda.dados?.cliente ?? ''} · {t('comanda')} {comanda.dados?.numero ?? '–'}</Text>
+          <View style={{ flexShrink: 0, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, backgroundColor: cor.fundo }}>
+            <Text numberOfLines={1} style={{ fontSize: 12, color: cor.suave }}>{t('mesa')} {comanda.dados?.mesa ?? '–'}</Text>
+          </View>
+        </View>
         {leva ? (
           <View style={{ marginTop: 6 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'nowrap' }}>

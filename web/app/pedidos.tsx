@@ -1,4 +1,4 @@
-import { ScrollView, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { api, Conta, EstadoComanda, useAtualizando } from '../src/api';
 import { Esqueleto } from '../src/Esqueleto';
 import { brl } from '../src/format';
@@ -13,6 +13,7 @@ const corStatus = () => ({ NOVO: cor.suave, CONFIRMADO: cor.alerta, SAIU: cor.ok
 
 export default function Pedidos() {
   useTema();
+  const { width: largura } = useWindowDimensions();
   const comanda = useAtualizando(() => api<EstadoComanda>('/api/comanda'), 2500);
   // A conta é só leitura. Consultá-la também registra o evento "conta_consultada".
   const conta = useAtualizando(() => api<Conta>('/api/conta'), 15000);
@@ -22,7 +23,12 @@ export default function Pedidos() {
   return (
     <View style={{ flex: 1, backgroundColor: cor.fundo }}>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
-        <Text style={{ fontSize: 17, fontWeight: '800', color: cor.tinta }}>{comanda.dados?.cliente ?? ''} · Mesa {comanda.dados?.mesa ?? '–'}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <Text numberOfLines={1} style={{ flexShrink: 1, fontSize: largura < 360 ? 15 : 17, fontWeight: '800', color: cor.tinta }}>{comanda.dados?.cliente ?? ''} · Comanda {comanda.dados?.numero ?? '–'}</Text>
+          <View style={{ flexShrink: 0, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, backgroundColor: cor.cartao }}>
+            <Text numberOfLines={1} style={{ fontSize: 12, color: cor.suave }}>Mesa {comanda.dados?.mesa ?? '–'}</Text>
+          </View>
+        </View>
 
         <Text style={titulo()}>Pedidos</Text>
         {!comanda.dados ? <Esqueleto linhas={2} /> : comanda.dados.pedidos.length === 0 ? (

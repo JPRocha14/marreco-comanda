@@ -61,7 +61,7 @@ export interface PedidoView {
   itens: { nome: string; qtd: number; incluso: boolean }[];
 }
 export interface EstadoComanda {
-  mesa: number; cliente: string; perfil: { id: string; nome: string }; pessoas: number;
+  numero: number; mesa: number; cliente: string; perfil: { id: string; nome: string }; pessoas: number;
   leva: { limite: number; emPreparo: number; disponiveis: number }; pedidos: PedidoView[];
 }
 export interface Conta {
