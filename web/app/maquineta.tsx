@@ -194,8 +194,8 @@ function Cadastro({ tela, ir }: { tela: Extract<Tela, { nome: 'cadastro' }>; ir:
 function ComandaTela({ id }: { id: string }) {
   const { dados: c, erro, recarregar } = useAtualizando(() => pos.comanda(id), 3000);
   const [aba, setAba] = useState<'pedidos' | 'lancar' | 'conta'>('pedidos');
-  if (!c) return <Text style={{ color: cor.suave }}>{erro ? erro.message : 'Carregando…'}</Text>;
   const [editando, setEditando] = useState(false);
+  if (!c) return <Text style={{ color: cor.suave }}>{erro ? erro.message : 'Carregando…'}</Text>;
   return (
     <>
       <View style={{ backgroundColor: cor.cartao, borderRadius: raio, padding: 14, gap: 6, ...sombra }}>
@@ -226,7 +226,7 @@ function Pedidos({ c }: { c: ComandaDetalhada }) {
   const { leva, pedidos } = c.estado;
   return (
     <>
-      <Text style={{ color: cor.suave }}>Vagas do rodízio: {leva.emPreparo} de {leva.limite} em preparo · {leva.disponiveis === 1 ? '1 vaga livre' : `${leva.disponiveis} vagas livres`}</Text>
+      {leva.limite > 0 ? <Text style={{ color: cor.suave }}>Vagas do rodízio: {leva.emPreparo} de {leva.limite} em preparo · {leva.disponiveis === 1 ? '1 vaga livre' : `${leva.disponiveis} vagas livres`}</Text> : null}
       {pedidos.length === 0 ? <Text style={{ color: cor.suave }}>Nenhum pedido ainda.</Text> : pedidos.map((p) => (
         <View key={p.id} style={{ backgroundColor: cor.cartao, borderRadius: raio, padding: 14, ...sombra }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
