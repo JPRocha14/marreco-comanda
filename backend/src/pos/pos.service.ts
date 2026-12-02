@@ -87,19 +87,22 @@ export class PosService {
     const total = Math.max(1, Number(process.env.TOTAL_CARTOES ?? 10) || 10);
     const ativas = await this.prisma.comanda.findMany({ where: { encerradaEm: null, numero: { gte: 1, lte: total } }, orderBy: { criadaEm: 'asc' } });
     const porNumero = new Map(ativas.map((c) => [c.numero, c]));
+    // comanda totalmente paga já conta como livre: o cartão pode ser entregue a um novo cliente
     const cartoes = await Promise.all(
       Array.from({ length: total }, (_, k) => k + 1).map(async (numero) => {
         const c = porNumero.get(numero);
         if (!c) return { numero, ativa: false as const };
         const conta = await this.comandas.conta(c.id);
+        if (conta.pagamentos.length > 0 && conta.saldoCents === 0) return { numero, ativa: false as const };
         return {
           numero, ativa: true as const, comandaId: c.id, cliente: c.clienteNome, mesa: c.mesa, pessoas: c.pessoas,
-          totalCents: conta.totalCents, saldoCents: conta.saldoCents, quitada: conta.pagamentos.length > 0 && conta.saldoCents === 0,
+          totalCents: conta.totalCents, saldoCents: conta.saldoCents, quitada: false,
           qtdPedidos: await this.prisma.pedido.count({ where: { comandaId: c.id } }), desde: c.criadaEm,
         };
       }),
     );
-    return { totalCartoes: total, ativas: ativas.length, livres: total - ativas.length, cartoes };
+    const qtdAtivas = cartoes.filter((k) => k.ativa).length;
+    return { totalCartoes: total, ativas: qtdAtivas, livres: total - qtdAtivas, cartoes };
   }
 
   /** Leitura do cartão (QR ou número). Se não houver comanda ativa, devolve 404 com o número para abrir o cadastro. */

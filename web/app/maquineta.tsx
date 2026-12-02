@@ -174,7 +174,7 @@ function CartaoComanda({ k, ir }: { k: CartaoDoPainel; ir: (t: Tela) => void }) 
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Text style={{ fontWeight: '900', fontSize: 18, color: cor.tinta }}>Comanda {k.numero}</Text>
         <View style={{ paddingVertical: 3, paddingHorizontal: 10, borderRadius: 999, backgroundColor: ativa ? cor.primaria : cor.linha }}>
-          <Text style={{ color: ativa ? '#fff' : cor.suave, fontWeight: '700', fontSize: 12 }}>{ativa ? (k.quitada ? 'Paga' : 'Ativa') : 'Livre'}</Text>
+          <Text style={{ color: ativa ? '#fff' : cor.suave, fontWeight: '700', fontSize: 12 }}>{ativa ? 'Ativa' : 'Livre'}</Text>
         </View>
       </View>
       {k.ativa ? (
