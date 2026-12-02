@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import { EstacaoService } from './estacao.service';
 
 // Telas de cozinha e bar: sem login na demo (a tela fica no notebook da apresentação).
@@ -24,5 +24,10 @@ export class EstacaoController {
   @Post('tickets/:id/cancelar')
   cancelar(@Param('id') id: string) {
     return this.svc.cancelar(id);
+  }
+
+  @Post('itens/:id/cancelar')
+  cancelarItem(@Param('id') id: string, @Body() corpo: { qtd?: number }) {
+    return this.svc.cancelarItem(id, corpo?.qtd ?? 1);
   }
 }

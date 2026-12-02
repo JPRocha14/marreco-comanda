@@ -40,7 +40,7 @@ export class EstacaoService {
       confirmadoEm: t.confirmadoEm,
       saiuEm: t.saiuEm,
       canceladoEm: t.canceladoEm,
-      itens: t.itens.map((i) => ({ nome: i.nome, qtd: i.qtd, incluso: i.incluso })),
+      itens: t.itens.map((i) => ({ id: i.id, nome: i.nome, qtd: i.qtd, cancelada: t.status === 'CANCELADO' ? i.qtd : i.qtdCancelada, incluso: i.incluso })),
     });
     return {
       novos: abertos.filter((t) => t.status === 'NOVO').map(fmt),
@@ -95,5 +95,32 @@ export class EstacaoService {
       dados: { statusAnterior: ticket.status },
     });
     return { id: ticketId, status: 'CANCELADO' as const };
+  }
+
+  /** Cancela uma quantidade de um item do pedido (ex.: 2 de 5 Budweisers). Se tudo foi cancelado, o ticket vira CANCELADO. */
+  async cancelarItem(pedidoItemId: string, qtd: number) {
+    const q = Math.floor(Number(qtd));
+    if (!Number.isFinite(q) || q < 1) throw erro(400, 'QTD_INVALIDA', 'Informe quantas unidades cancelar.');
+    return this.prisma.$transaction(async (tx) => {
+      const item = await tx.pedidoItem.findUnique({ where: { id: pedidoItemId }, include: { ticket: { include: { comanda: true } } } });
+      if (!item) throw erro(404, 'ITEM_INEXISTENTE', 'Item não encontrado.');
+      if (item.ticket.status === 'CANCELADO') throw erro(409, 'STATUS_INVALIDO', 'Esse pedido já foi cancelado. Atualize a tela.');
+      const restante = item.qtd - item.qtdCancelada;
+      if (q > restante) throw erro(409, 'QTD_INVALIDA', `Só restam ${restante} unidade(s) desse item.`);
+      await tx.pedidoItem.update({ where: { id: item.id }, data: { qtdCancelada: { increment: q } } });
+      const todos = await tx.pedidoItem.findMany({ where: { ticketId: item.ticketId } });
+      const tudo = todos.every((i) => i.qtdCancelada + (i.id === item.id ? q : 0) >= i.qtd);
+      if (tudo) await tx.ticket.update({ where: { id: item.ticketId }, data: { status: 'CANCELADO', canceladoEm: new Date() } });
+      await this.eventos.registrar({
+        tipo: 'pedido_item_cancelado',
+        comandaId: item.ticket.comandaId,
+        mesa: item.ticket.comanda.mesa,
+        pedidoId: item.pedidoId,
+        ticketId: item.ticketId,
+        tela: item.ticket.estacao === 'BAR' ? 'bar' : 'cozinha',
+        dados: { nome: item.nome, qtd: q, ticketCancelado: tudo },
+      }, tx);
+      return { ok: true, ticketCancelado: tudo };
+    });
   }
 }

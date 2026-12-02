@@ -58,7 +58,7 @@ export interface Rodizio { perfilId: string; nome: string; precoCents: number; i
 export interface CardapioResp { rodizio: Rodizio; categorias: Categoria[] }
 export interface PedidoView {
   id: string; numero: number; temRodizio: boolean; status: 'NOVO' | 'CONFIRMADO' | 'SAIU' | 'CANCELADO';
-  itens: { itemId: string; nome: string; qtd: number; incluso: boolean; status: 'NOVO' | 'CONFIRMADO' | 'SAIU' | 'CANCELADO'; cancelado: boolean }[];
+  itens: { itemId: string; nome: string; qtd: number; incluso: boolean; cancelada: number; status: 'NOVO' | 'CONFIRMADO' | 'SAIU' | 'CANCELADO'; cancelado: boolean }[];
 }
 export interface EstadoComanda {
   numero: number; mesa: number; cliente: string; perfil: { id: string; nome: string }; pessoas: number;
@@ -72,5 +72,5 @@ export interface Conta {
 export interface TicketView {
   id: string; status: 'NOVO' | 'CONFIRMADO' | 'SAIU' | 'CANCELADO'; mesa: number; cliente: string; pedidoNumero: number;
   criadoEm: string; confirmadoEm: string | null; saiuEm: string | null; canceladoEm: string | null;
-  itens: { nome: string; qtd: number; incluso: boolean }[];
+  itens: { id: string; nome: string; qtd: number; cancelada: number; incluso: boolean }[];
 }

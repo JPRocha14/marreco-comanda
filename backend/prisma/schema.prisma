@@ -108,6 +108,7 @@ model PedidoItem {
   precoUnitCents Int
   incluso        Boolean @default(false)
   estacao        Estacao
+  qtdCancelada   Int     @default(0)
 }
 
 model Evento {

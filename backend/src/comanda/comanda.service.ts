@@ -115,8 +115,10 @@ export class ComandaService {
 
   /** itens do rodízio ainda não entregues: cada um ocupa uma vaga (cancelados e "saiu" liberam a vaga) */
   private async vagasOcupadas(db: Tx | PrismaService, comandaId: string) {
-    const soma = async (status: 'NOVO' | 'CONFIRMADO') =>
-      (await db.pedidoItem.aggregate({ _sum: { qtd: true }, where: { incluso: true, pedido: { comandaId }, ticket: { status } } }))._sum.qtd ?? 0;
+    const soma = async (status: 'NOVO' | 'CONFIRMADO') => {
+      const r = await db.pedidoItem.aggregate({ _sum: { qtd: true, qtdCancelada: true }, where: { incluso: true, pedido: { comandaId }, ticket: { status } } });
+      return (r._sum.qtd ?? 0) - (r._sum.qtdCancelada ?? 0);
+    };
     const novos = await soma('NOVO');
     const confirmados = await soma('CONFIRMADO');
     return { novos, confirmados, emPreparo: novos + confirmados };
@@ -145,7 +147,7 @@ export class ComandaService {
         temRodizio: p.temRodizio,
         status: statusGeral(p.tickets.map((t) => t.status)),
         tickets: p.tickets.map((t) => ({ estacao: t.estacao, status: t.status })),
-        itens: p.itens.map((i) => ({ itemId: i.itemId, nome: i.nome, qtd: i.qtd, incluso: i.incluso, status: p.tickets.find((t) => t.id === i.ticketId)?.status ?? 'NOVO', cancelado: p.tickets.find((t) => t.id === i.ticketId)?.status === 'CANCELADO' })),
+        itens: p.itens.map((i) => ({ itemId: i.itemId, nome: i.nome, qtd: i.qtd, cancelada: p.tickets.find((t) => t.id === i.ticketId)?.status === 'CANCELADO' ? i.qtd : i.qtdCancelada, incluso: i.incluso, status: p.tickets.find((t) => t.id === i.ticketId)?.status ?? 'NOVO', cancelado: p.tickets.find((t) => t.id === i.ticketId)?.status === 'CANCELADO' })),
       })),
     };
   }
@@ -158,8 +160,10 @@ export class ComandaService {
     for (const i of itens) {
       const k = `${i.itemId}|${i.incluso}`;
       const atual = mapa.get(k);
-      if (atual) atual.qtd += i.qtd;
-      else mapa.set(k, { nome: i.nome, qtd: i.qtd, precoUnitCents: i.precoUnitCents, incluso: i.incluso });
+      const q = i.qtd - i.qtdCancelada;
+      if (q <= 0) continue;
+      if (atual) atual.qtd += q;
+      else mapa.set(k, { nome: i.nome, qtd: q, precoUnitCents: i.precoUnitCents, incluso: i.incluso });
     }
     const conta = calcularConta(comanda.perfil, comanda.pessoas, [...mapa.values()], comanda.taxaServicoPct);
     if (registrarEvento) {
@@ -181,9 +185,9 @@ export class ComandaService {
       const anteriores = await tx.pedidoItem.groupBy({
         by: ['itemId'],
         where: { pedido: { comandaId }, incluso: true, ticket: { status: { not: 'CANCELADO' } } },
-        _sum: { qtd: true },
+        _sum: { qtd: true, qtdCancelada: true },
       });
-      const jaPedidoRodizio = Object.fromEntries(anteriores.map((a) => [a.itemId, a._sum.qtd ?? 0]));
+      const jaPedidoRodizio = Object.fromEntries(anteriores.map((a) => [a.itemId, (a._sum.qtd ?? 0) - (a._sum.qtdCancelada ?? 0)]));
 
       const r = validarPedido(solicitados, catalogo, {
         perfilId: comanda.perfilId,

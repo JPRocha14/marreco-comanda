@@ -36,7 +36,7 @@ export default function Pedidos() {
     setRepetindo(null);
     if (!p) return;
     try {
-      await api('/api/pedidos', { metodo: 'POST', corpo: { itens: p.itens.map((i) => ({ itemId: i.itemId, qtd: i.qtd })) } });
+      await api('/api/pedidos', { metodo: 'POST', corpo: { itens: (p.itens.some((i) => i.qtd - i.cancelada > 0) ? p.itens.filter((i) => i.qtd - i.cancelada > 0) : p.itens).map((i) => ({ itemId: i.itemId, qtd: Math.max(1, i.qtd - i.cancelada) })) } });
       setErroRep(null);
     } catch (e) {
       setErroRep((e as ErroApi).message);
@@ -65,17 +65,13 @@ export default function Pedidos() {
               <Text style={{ fontWeight: '800', color: cor.tinta }}>Pedido {p.numero}</Text>
               <Text style={{ fontWeight: '800', color: corStatus()[p.status] }}>{t(CHAVE[p.status])}</Text>
             </View>
-            {p.itens.map((i, k) => (
-              <Text key={k} style={{ color: i.cancelado ? cor.erroTexto : cor.suave, marginTop: 4, textDecorationLine: i.cancelado ? 'line-through' : 'none' }}>
-                {i.qtd}× {i.nome}{i.incluso ? '' : '  (fora do rodízio)'}{i.cancelado ? <Text style={{ textDecorationLine: 'none', fontWeight: '800', color: cor.erro }}>  ({t('stCancelado').toLowerCase()})</Text> : null}
-              </Text>
-            ))}
+            {p.itens.map((i, k) => <LinhaItem key={k} i={i} t={t} />)}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10, marginTop: 12 }}>
+              <Pressable onPress={() => setVendo(p.id)} style={{ flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 10, backgroundColor: cor.okFundo }}>
+                <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '700', color: cor.primariaTexto }}>{t('verPedido')}</Text>
+              </Pressable>
               <Pressable onPress={() => setRepetindo(p)} style={{ flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: cor.primariaTexto }}>
                 <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '800', color: cor.primariaTexto }}>{t('repetir')}</Text>
-              </Pressable>
-              <Pressable onPress={() => setVendo(p.id)} style={{ flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 10, backgroundColor: cor.bolaNova }}>
-                <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '800', color: '#fff' }}>{t('verPedido')}</Text>
               </Pressable>
             </View>
           </Pressable>
@@ -107,8 +103,13 @@ export default function Pedidos() {
                 <ScrollView style={{ marginTop: 10 }}>
                   {pedidoAberto.itens.map((i, k) => (
                     <View key={k} style={{ paddingVertical: 10, borderTopWidth: k === 0 ? 0 : 1, borderTopColor: cor.linha }}>
-                      <Text style={{ fontWeight: '700', color: i.cancelado ? cor.erroTexto : cor.tinta, textDecorationLine: i.cancelado ? 'line-through' : 'none' }}>{i.qtd}× {i.nome}</Text>
-                      <Text style={{ marginTop: 2, fontSize: 13, fontWeight: '800', color: corStatus()[i.status] }}>{t(CHAVE[i.status])}</Text>
+                      {i.qtd - i.cancelada > 0 ? (
+                        <>
+                          <Text style={{ fontWeight: '700', color: cor.tinta }}>{i.qtd - i.cancelada}× {i.nome}</Text>
+                          <Text style={{ marginTop: 2, fontSize: 13, fontWeight: '800', color: corStatus()[i.status === 'CANCELADO' ? 'NOVO' : i.status] }}>{t(CHAVE[i.status === 'CANCELADO' ? 'NOVO' : i.status])}</Text>
+                        </>
+                      ) : null}
+                      {i.cancelada > 0 ? <CanceladoLinha i={i} t={t} /> : null}
                     </View>
                   ))}
                 </ScrollView>
@@ -134,6 +135,27 @@ function Linha({ t, v, forte, grande }: { t: string; v: string; forte?: boolean;
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 }}>
       <Text style={[f, { flex: 1, paddingRight: 8 }]}>{t}</Text>
       <Text style={f}>{v}</Text>
+    </View>
+  );
+}
+
+type ItemV = PedidoView['itens'][number];
+
+function CanceladoLinha({ i, t }: { i: ItemV; t: (k: string) => string }) {
+  return (
+    <Text style={{ marginTop: 4, color: cor.erroTexto }}>
+      <Text style={{ textDecorationLine: 'line-through', color: cor.erroTexto }}>{i.cancelada}× {i.nome}</Text>
+      <Text style={{ fontWeight: '400', color: cor.erroTexto }}>  ({t('stCancelado').toLowerCase()})</Text>
+    </Text>
+  );
+}
+
+function LinhaItem({ i, t }: { i: ItemV; t: (k: string) => string }) {
+  const ativa = i.qtd - i.cancelada;
+  return (
+    <View>
+      {ativa > 0 ? <Text style={{ color: cor.suave, marginTop: 4 }}>{ativa}× {i.nome}{i.incluso ? '' : '  (fora do rodízio)'}</Text> : null}
+      {i.cancelada > 0 ? <CanceladoLinha i={i} t={t} /> : null}
     </View>
   );
 }

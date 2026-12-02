@@ -45,3 +45,5 @@ Logo, ☰ à esquerda da busca, busca de produtos, Aa (tamanho do texto, claro/e
 - Cancelado sai da conta, libera a vaga do rodízio e aparece como "Cancelado" para o cliente. Só a equipe cancela.
 - Cliente: "Repetir pedido" e pop-up de confirmação ao enviar/repetir.
 - **Banco:** rode `npx prisma migrate deploy` (migration `0002_cancelamento`).
+
+- **Migration 0003** (`0003_cancelar_item`): cancelamento parcial por item (ex.: 2 de 5). Na cozinha/bar, clicar no pedido abre os itens com "Cancelar" e seletor de quantidade.

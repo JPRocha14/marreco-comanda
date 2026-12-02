@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { api, ErroApi, TicketView, useAtualizando } from './api';
 import { Esqueleto } from './Esqueleto';
 import { cronometro, hora } from './format';
@@ -15,10 +15,14 @@ export function EstacaoTela({ estacao }: { estacao: Estacao }) {
   const [aviso, setAviso] = useState<string | null>(null);
   const [agora, setAgora] = useState(Date.now());
   const [cancelando, setCancelando] = useState<string | null>(null);
+  const [aberto, setAberto] = useState<string | null>(null);
+  const [sel, setSel] = useState<Record<string, number>>({});
   useEffect(() => {
     const id = setInterval(() => setAgora(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);
+  const todos = [...(dados?.novos ?? []), ...(dados?.confirmados ?? []), ...(dados?.sairam ?? []), ...(dados?.cancelados ?? [])];
+  const tAberto = todos.find((x) => x.id === aberto) ?? null;
   const destaque = estacao === 'cozinha' ? cor.cozinha : cor.bar;
 
   async function avancar(t: TicketView) {
@@ -42,6 +46,17 @@ export function EstacaoTela({ estacao }: { estacao: Estacao }) {
     recarregar();
   }
 
+  async function cancelarItem(id: string, qtd: number) {
+    try {
+      await api(`/api/itens/${id}/cancelar`, { metodo: 'POST', corpo: { qtd } });
+      setAviso(null);
+      setSel((x) => ({ ...x, [id]: 1 }));
+    } catch (e) {
+      setAviso((e as ErroApi).message);
+    }
+    recarregar();
+  }
+
   async function reiniciar() {
     await api('/api/demo/reiniciar', { metodo: 'POST' });
     recarregar();
@@ -61,7 +76,7 @@ export function EstacaoTela({ estacao }: { estacao: Estacao }) {
         const corTempo = ativo && base >= vermelho ? cor.erro : ativo && base >= amarelo ? cor.alerta : cor.suave;
         const fundoTempo = ativo && base >= vermelho ? cor.erroFundo : ativo && base >= amarelo ? cor.alertaFundo : 'transparent';
         return (
-          <View key={t.id} style={{ backgroundColor: cor.cartao, borderRadius: raio, padding: 16, marginBottom: 12, borderLeftWidth: 6, borderLeftColor: t.status === 'CANCELADO' ? cor.erro : destaque, opacity: t.status === 'CANCELADO' ? 0.8 : 1, ...sombra }}>
+          <Pressable key={t.id} onPress={() => setAberto(t.id)} style={{ backgroundColor: cor.cartao, borderRadius: raio, padding: 16, marginBottom: 12, borderLeftWidth: 6, borderLeftColor: t.status === 'CANCELADO' ? cor.erro : destaque, opacity: t.status === 'CANCELADO' ? 0.8 : 1, ...sombra }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <Text style={{ fontSize: 24, fontWeight: '900', color: cor.tinta }}>Mesa {t.mesa}</Text>
               <View style={{ alignItems: 'flex-end' }}>
@@ -87,14 +102,22 @@ export function EstacaoTela({ estacao }: { estacao: Estacao }) {
             </View>
             <Text style={{ color: cor.suave, marginBottom: 8 }}>{t.cliente} · pedido {t.pedidoNumero}</Text>
             {t.itens.map((i, k) => (
-              <Text key={k} style={{ fontSize: 18, fontWeight: '700', color: cor.tinta, marginTop: 2 }}>{i.qtd}× {i.nome}</Text>
+              <View key={k}>
+                {i.qtd - i.cancelada > 0 ? <Text style={{ fontSize: 18, fontWeight: '700', color: cor.tinta, marginTop: 2 }}>{i.qtd - i.cancelada}× {i.nome}</Text> : null}
+                {i.cancelada > 0 ? (
+                  <Text style={{ marginTop: 2, color: cor.erroTexto }}>
+                    <Text style={{ textDecorationLine: 'line-through', fontSize: 16 }}>{i.cancelada}× {i.nome}</Text>
+                    <Text style={{ fontSize: 13 }}>  (cancelado)</Text>
+                  </Text>
+                ) : null}
+              </View>
             ))}
             {acao ? (
               <Pressable onPress={() => avancar(t)} style={{ backgroundColor: destaque, borderRadius: 12, padding: 14, marginTop: 14, alignItems: 'center' }}>
                 <Text style={{ color: '#fff', fontWeight: '900', fontSize: 16 }}>{acao}</Text>
               </Pressable>
             ) : null}
-          </View>
+          </Pressable>
         );
       })}
     </View>
@@ -113,6 +136,52 @@ export function EstacaoTela({ estacao }: { estacao: Estacao }) {
         {coluna('Saíram (últimos)', dados?.sairam, null)}
         {coluna('Cancelados', dados?.cancelados, null)}
       </ScrollView>
+      <Modal visible={!!tAberto} transparent animationType="fade" onRequestClose={() => setAberto(null)}>
+        <Pressable onPress={() => setAberto(null)} style={[{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 20 }, { backdropFilter: 'blur(5px)' } as object]}>
+          <Pressable onPress={() => {}} style={{ backgroundColor: cor.cartao, borderRadius: raio, padding: 18, maxWidth: 480, width: '100%', alignSelf: 'center', maxHeight: '88%', ...sombra }}>
+            {tAberto ? (
+              <>
+                <Text style={{ fontSize: 20, fontWeight: '900', color: cor.tinta }}>Mesa {tAberto.mesa} · pedido {tAberto.pedidoNumero}</Text>
+                <Text style={{ color: cor.suave, marginTop: 2 }}>{tAberto.cliente}</Text>
+                <ScrollView style={{ marginTop: 10 }}>
+                  {tAberto.itens.map((i) => {
+                    const ativa = i.qtd - i.cancelada;
+                    const n = Math.min(sel[i.id] ?? 1, Math.max(1, ativa));
+                    return (
+                      <View key={i.id} style={{ paddingVertical: 10, borderTopWidth: 1, borderTopColor: cor.linha }}>
+                        {ativa > 0 ? <Text style={{ fontSize: 17, fontWeight: '700', color: cor.tinta }}>{ativa}× {i.nome}</Text> : null}
+                        {i.cancelada > 0 ? (
+                          <Text style={{ marginTop: 2, color: cor.erroTexto }}>
+                            <Text style={{ textDecorationLine: 'line-through' }}>{i.cancelada}× {i.nome}</Text>
+                            <Text>  (cancelado)</Text>
+                          </Text>
+                        ) : null}
+                        {ativa > 0 && tAberto.status !== 'CANCELADO' ? (
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>
+                            {ativa > 1 ? (
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                <Pressable onPress={() => setSel((x) => ({ ...x, [i.id]: Math.max(1, n - 1) }))} style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: cor.linha, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: cor.tinta, fontWeight: '800' }}>−</Text></Pressable>
+                                <Text style={{ minWidth: 18, textAlign: 'center', fontWeight: '800', color: cor.tinta }}>{n}</Text>
+                                <Pressable onPress={() => setSel((x) => ({ ...x, [i.id]: Math.min(ativa, n + 1) }))} style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: cor.linha, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: cor.tinta, fontWeight: '800' }}>+</Text></Pressable>
+                              </View>
+                            ) : null}
+                            <Pressable onPress={() => cancelarItem(i.id, n)} style={{ backgroundColor: cor.erroSuave, borderRadius: 8, paddingVertical: 5, paddingHorizontal: 12 }}>
+                              <Text style={{ color: cor.erroTexto, fontWeight: '600', fontSize: 13 }}>{ativa > 1 ? `Cancelar ${n}` : 'Cancelar item'}</Text>
+                            </Pressable>
+                          </View>
+                        ) : null}
+                      </View>
+                    );
+                  })}
+                </ScrollView>
+              </>
+            ) : null}
+            <Pressable onPress={() => setAberto(null)} style={{ marginTop: 12, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: cor.linha, alignItems: 'center' }}>
+              <Text style={{ fontWeight: '800', color: cor.tinta }}>Fechar</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
       {estacao === 'cozinha' ? (
         <Pressable onPress={reiniciar} style={{ padding: 12, alignItems: 'center' }}>
           <Text style={{ color: cor.suave, textDecorationLine: 'underline' }}>Reiniciar demo</Text>
