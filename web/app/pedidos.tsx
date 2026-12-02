@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
-import { api, Conta, ErroApi, EstadoComanda, PedidoView, useAtualizando } from '../src/api';
+import { api, ErroApi, EstadoComanda, PedidoView, useAtualizando } from '../src/api';
 import { Confirmacao } from '../src/Confirmacao';
 import { useI18n } from '../src/i18n';
 import { Esqueleto } from '../src/Esqueleto';
-import { brl } from '../src/format';
 import { Nav } from '../src/Nav';
 import { cor, raio, sombra } from '../src/theme';
 import { useTema } from '../src/tema';
@@ -22,13 +21,7 @@ export default function Pedidos() {
   const [erroRep, setErroRep] = useState<string | null>(null);
   const { width: largura } = useWindowDimensions();
   const comanda = useAtualizando(() => api<EstadoComanda>('/api/comanda'), 1500);
-  // A conta é só leitura. Consultá-la também registra o evento "conta_consultada".
-  const conta = useAtualizando(() => api<Conta>('/api/conta'), 15000);
-  useExigirSessao(comanda.erro ?? conta.erro);
-  // a conta é recalculada assim que algo muda nos pedidos (cancelamento, etc.), sem esperar o ciclo de 15s
-  const assinatura = (comanda.dados?.pedidos ?? []).map((p) => `${p.id}:${p.status}:${p.itens.map((i) => (i.cancelado ? 'c' : 'o')).join('')}`).join('|');
-  useEffect(() => { if (assinatura) conta.recarregar(); }, [assinatura]);
-  const c = conta.dados;
+  useExigirSessao(comanda.erro);
   const pedidoAberto = comanda.dados?.pedidos.find((p) => p.id === vendo) ?? null;
 
   async function repetir() {
@@ -42,7 +35,6 @@ export default function Pedidos() {
       setErroRep((e as ErroApi).message);
     }
     comanda.recarregar();
-    conta.recarregar();
   }
 
   return (
@@ -73,20 +65,6 @@ export default function Pedidos() {
             </View>
           </Pressable>
         ))}
-
-        <Text style={[titulo(), { marginTop: 8 }]}>Minha conta</Text>
-        {!c ? <Esqueleto linhas={2} /> : (
-          <View style={{ backgroundColor: cor.cartao, borderRadius: raio, padding: 16, ...sombra }}>
-            {c.rodizios?.length ? c.rodizios.map((r) => <Linha key={r.nome} t={`${r.qtd > 1 ? `${r.qtd}× ` : ''}${r.nome}`} v={brl(r.precoCents * r.qtd)} forte />) : null}
-            {c.linhas.filter((l) => !l.incluso).map((l, k) => <Linha key={k} t={`${l.qtd}× ${l.nome}`} v={brl(l.valorCents)} />)}
-            <View style={{ height: 1, backgroundColor: cor.linha, marginVertical: 10 }} />
-            <Linha t="Subtotal" v={brl(c.subtotalCents)} />
-            <Linha t={`Serviço (${c.taxaPct}%)`} v={brl(c.taxaCents)} />
-            <View style={{ height: 1, backgroundColor: cor.linha, marginVertical: 10 }} />
-            <Linha t="Total" v={brl(c.totalCents)} forte grande />
-            <Text style={{ color: cor.suave, fontSize: 12, marginTop: 10 }}>Para fechar a conta ou fazer alterações, chame o atendente.</Text>
-          </View>
-        )}
       </ScrollView>
       <Modal visible={!!pedidoAberto} transparent animationType="fade" onRequestClose={() => setVendo(null)}>
         <Pressable onPress={() => setVendo(null)} style={[{ flex: 1, backgroundColor: 'rgba(0,0,0,0.3)', justifyContent: 'center', padding: 20 }]}>
@@ -125,16 +103,6 @@ export default function Pedidos() {
 }
 
 const titulo = () => ({ fontSize: 20, fontWeight: '900' as const, color: cor.tinta });
-
-function Linha({ t, v, forte, grande }: { t: string; v: string; forte?: boolean; grande?: boolean }) {
-  const f = { fontWeight: forte ? ('800' as const) : ('500' as const), color: cor.tinta, fontSize: grande ? 20 : 15 };
-  return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 }}>
-      <Text style={[f, { flex: 1, paddingRight: 8 }]}>{t}</Text>
-      <Text style={f}>{v}</Text>
-    </View>
-  );
-}
 
 type ItemV = PedidoView['itens'][number];
 

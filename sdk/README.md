@@ -25,7 +25,7 @@ await pos.lancarPedido(c.id, [{ itemId: cardapio.rodizio.secoes[0].itens[0].id, 
 await pos.pagar(c.id, { forma: 'PIX', modo: 'valor', valorCents: 10000 }); // também: 'total', 'partes', 'itens'
 ```
 
-Funções: `perfis`, `buscarComanda`, `cadastrarCliente`, `comanda`, `definirPessoas`, `definirServico`, `cardapio`, `lancarPedido`, `pagar`.
+Funções: `listarComandas`, `perfis`, `buscarComanda`, `cadastrarCliente`, `comanda`, `definirPessoas`, `definirServico`, `cardapio`, `lancarPedido`, `pagar`.
 Erros vêm como `MarrecoErro` com `codigo` (ex.: `CARTAO_EM_USO`, `LEVA_CHEIA`, `SEM_SALDO`).
 
 Na demo o app web `/maquineta` usa este SDK. Em uma maquineta real o SDK seria embutido no app Android do adquirente; a cobrança no cartão é feita pelo SDK do adquirente (a definir).

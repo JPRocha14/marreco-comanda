@@ -21,7 +21,7 @@ import { Text } from '../src/ui';
 import { useExigirSessao } from '../src/useSessao';
 
 const RODIZIO = '__rodizio__';
-// Lembra onde o cliente estava (rolagem, aba, carrinho) ao ir para "Pedidos e conta" e voltar.
+// Lembra onde o cliente estava (rolagem, aba, carrinho) ao ir para "Pedidos" e voltar.
 const memoria = { y: 0, aba: RODIZIO as string, carrinho: {} as Record<string, number> };
 
 export default function Cardapio() {

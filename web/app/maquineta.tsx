@@ -5,7 +5,7 @@ import { QrScanner } from '../src/QrScanner';
 import { Confirmacao } from '../src/Confirmacao';
 import { brl } from '../src/format';
 import { useAtualizando } from '../src/api';
-import { ComandaDetalhada, FormaPagamento, MarrecoErro, Perfil, Pessoa, pos, Cardapio, ItemCardapio } from '../src/pos';
+import { CartaoDoPainel, ComandaDetalhada, FormaPagamento, MarrecoErro, Perfil, Pessoa, pos, Cardapio, ItemCardapio } from '../src/pos';
 import { useTema } from '../src/tema';
 import { cor, raio, sombra } from '../src/theme';
 import { Text } from '../src/ui';
@@ -16,7 +16,7 @@ const FORMAS: { id: FormaPagamento; nome: string }[] = [
 ];
 const ROTULO = { NOVO: 'Enviado à cozinha', CONFIRMADO: 'Em preparo', SAIU: 'Indo até o cliente', CANCELADO: 'Cancelado' } as const;
 
-type Tela = { nome: 'inicio' } | { nome: 'cadastro'; codigo: string; mesa?: number; aviso?: string } | { nome: 'comanda'; id: string };
+type Tela = { nome: 'inicio' } | { nome: 'painel' } | { nome: 'cadastro'; codigo: string; mesa?: number; aviso?: string } | { nome: 'comanda'; id: string };
 
 export default function Maquineta() {
   useTema();
@@ -25,12 +25,14 @@ export default function Maquineta() {
     <View style={{ flex: 1, backgroundColor: cor.fundo }}>
       <View style={{ backgroundColor: cor.primaria, padding: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Text style={{ color: '#fff', fontWeight: '900', fontSize: 18 }}>Maquineta · Atendente</Text>
-        {tela.nome !== 'inicio' ? (
-          <Pressable onPress={() => setTela({ nome: 'inicio' })}><Text style={{ color: '#fff', fontWeight: '700' }}>Nova leitura</Text></Pressable>
-        ) : null}
+        <View style={{ flexDirection: 'row', gap: 16 }}>
+          {tela.nome !== 'painel' ? <Pressable onPress={() => setTela({ nome: 'painel' })}><Text style={{ color: '#fff', fontWeight: '700' }}>Comandas</Text></Pressable> : null}
+          {tela.nome !== 'inicio' ? <Pressable onPress={() => setTela({ nome: 'inicio' })}><Text style={{ color: '#fff', fontWeight: '700' }}>Nova leitura</Text></Pressable> : null}
+        </View>
       </View>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, maxWidth: 560, width: '100%', alignSelf: 'center' }}>
         {tela.nome === 'inicio' ? <Inicio ir={setTela} /> : null}
+        {tela.nome === 'painel' ? <Painel ir={setTela} /> : null}
         {tela.nome === 'cadastro' ? <Cadastro tela={tela} ir={setTela} /> : null}
         {tela.nome === 'comanda' ? <ComandaTela id={tela.id} /> : null}
       </ScrollView>
@@ -116,6 +118,51 @@ function PessoasEditor({ perfis, valor, onChange }: { perfis: Perfil[]; valor: P
   );
 }
 
+/* ───────────── 0. painel de comandas (ativas e livres) ───────────── */
+function Painel({ ir }: { ir: (t: Tela) => void }) {
+  const { dados, erro } = useAtualizando(() => pos.listarComandas(), 4000);
+  const [filtro, setFiltro] = useState<'todas' | 'ativas' | 'livres'>('todas');
+  if (!dados) return <Text style={{ color: cor.suave }}>{erro ? erro.message : 'Carregando…'}</Text>;
+  const lista = dados.cartoes.filter((k) => filtro === 'todas' || (filtro === 'ativas') === k.ativa);
+  return (
+    <>
+      <Text style={{ fontSize: 20, fontWeight: '900', color: cor.tinta }}>Comandas</Text>
+      <Text style={{ color: cor.suave }}>{dados.ativas} {dados.ativas === 1 ? 'ativa' : 'ativas'} · {dados.livres} {dados.livres === 1 ? 'livre' : 'livres'}</Text>
+      <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+        {(['todas', 'ativas', 'livres'] as const).map((f) => (
+          <Pressable key={f} onPress={() => setFiltro(f)} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: cor.primaria, backgroundColor: filtro === f ? cor.primaria : 'transparent' }}>
+            <Text style={{ color: filtro === f ? '#fff' : cor.primaria, fontWeight: '700', textTransform: 'capitalize' }}>{f}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {lista.map((k) => <CartaoComanda key={k.numero} k={k} ir={ir} />)}
+    </>
+  );
+}
+
+function CartaoComanda({ k, ir }: { k: CartaoDoPainel; ir: (t: Tela) => void }) {
+  const ativa = k.ativa;
+  return (
+    <Pressable
+      onPress={() => ir(k.ativa ? { nome: 'comanda', id: k.comandaId } : { nome: 'cadastro', codigo: String(k.numero) })}
+      style={{ backgroundColor: cor.cartao, borderRadius: raio, padding: 14, borderWidth: 1, borderColor: ativa ? cor.primaria : cor.linha, opacity: ativa ? 1 : 0.75, gap: 4, ...sombra }}
+    >
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={{ fontWeight: '900', fontSize: 18, color: cor.tinta }}>Comanda {k.numero}</Text>
+        <View style={{ paddingVertical: 3, paddingHorizontal: 10, borderRadius: 999, backgroundColor: ativa ? cor.primaria : cor.linha }}>
+          <Text style={{ color: ativa ? '#fff' : cor.suave, fontWeight: '700', fontSize: 12 }}>{ativa ? (k.quitada ? 'Paga' : 'Ativa') : 'Livre'}</Text>
+        </View>
+      </View>
+      {k.ativa ? (
+        <>
+          <Text style={{ color: cor.tinta }}>{k.cliente} · Mesa {k.mesa} · {k.pessoas} {k.pessoas === 1 ? 'pessoa' : 'pessoas'}</Text>
+          <Text style={{ color: cor.suave }}>{k.qtdPedidos} {k.qtdPedidos === 1 ? 'pedido' : 'pedidos'} · Conta {brl(k.totalCents)}{k.saldoCents !== k.totalCents ? ` · Falta ${brl(k.saldoCents)}` : ''}</Text>
+        </>
+      ) : <Text style={{ color: cor.suave }}>Disponível · toque para cadastrar um cliente</Text>}
+    </Pressable>
+  );
+}
+
 /* ───────────── 1. ler o cartão ───────────── */
 function Inicio({ ir }: { ir: (t: Tela) => void }) {
   const [codigo, setCodigo] = useState('');
@@ -140,6 +187,7 @@ function Inicio({ ir }: { ir: (t: Tela) => void }) {
       <Campo rotulo="Número da comanda" valor={codigo} onChange={(v) => setCodigo(soNumeros(v, 6))} teclado="numeric" dica="Ex.: 12" max={6} />
       <Msg t={msg} />
       <Botao t={buscando ? 'Buscando…' : 'Buscar comanda'} leve onPress={() => buscar(codigo)} desligado={!codigo.trim() || buscando} />
+      <Botao t="Ver todas as comandas" leve onPress={() => ir({ nome: 'painel' })} />
       <Text style={{ color: cor.suave, fontSize: 12 }}>Para ver uma comanda já com pedidos, use 173 (a da demonstração).</Text>
       <QrScanner aberto={lendo} aoFechar={() => setLendo(false)} aoLer={(txt) => { setLendo(false); buscar(txt); }} />
     </>

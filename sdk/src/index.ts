@@ -33,6 +33,11 @@ export interface Comanda {
   quitada: boolean;
 }
 
+export type CartaoDoPainel =
+  | { numero: number; ativa: false }
+  | { numero: number; ativa: true; comandaId: string; cliente: string; mesa: number; pessoas: number; totalCents: number; saldoCents: number; quitada: boolean; qtdPedidos: number; desde: string };
+export interface Painel { totalCartoes: number; ativas: number; livres: number; cartoes: CartaoDoPainel[] }
+
 export interface ItemCardapio {
   id: string; nome: string; descricao: string | null; categoria: string; precoCents: number | null;
   incluso: boolean; maxPorPessoaRodizio: number | null; foto: string | null;
@@ -100,6 +105,9 @@ export class MarrecoPOS {
     if (!r.ok) throw new MarrecoErro(dados.codigo ?? 'ERRO', dados.mensagem ?? dados.message ?? 'Erro inesperado.', r.status, dados);
     return dados as T;
   }
+
+  /** Painel: todos os cartões de comanda, ativos e livres. */
+  listarComandas() { return this.chamar<Painel>('GET', '/comandas'); }
 
   /** Tipos de rodízio disponíveis para o cadastro. */
   perfis() { return this.chamar<Perfil[]>('GET', '/perfis'); }

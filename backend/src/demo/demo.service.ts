@@ -5,6 +5,12 @@ import menu from './menu.json';
 export const TOKEN_DEMO = 'demo-mesa-14';
 export const TELEFONE_DEMO_FINAL = '4444';
 
+/** Comandas de exemplo para a demonstração do painel do atendente (dados fictícios). */
+const EXEMPLOS = [
+  { numero: 4, nome: 'Mariana Costa', mesa: 3, telefone: '71900000004', perfis: ['mini-entradinhas', 'mini-infantil'] },
+  { numero: 7, nome: 'Rafael Souza', mesa: 9, telefone: '71900000007', perfis: ['mini-fritas'] },
+];
+
 @Injectable()
 export class DemoService implements OnModuleInit {
   private readonly log = new Logger('Demo');
@@ -51,7 +57,20 @@ export class DemoService implements OnModuleInit {
     if ((await this.prisma.comandaPessoa.count({ where: { comandaId: demo.id } })) === 0) {
       await this.prisma.comandaPessoa.create({ data: { comandaId: demo.id, ordem: 1, perfilId: 'mini-entradinhas' } });
     }
+    for (const e of EXEMPLOS) {
+      if ((await this.prisma.comanda.count({ where: { numero: e.numero } })) === 0) await this.criarExemplo(e);
+    }
     this.log.log(`Cardápio com ${menu.itens.length} itens e comanda demo prontos`);
+  }
+
+  private async criarExemplo(e: (typeof EXEMPLOS)[number]) {
+    await this.prisma.comanda.create({
+      data: {
+        numero: e.numero, qrToken: `c-${e.numero}`, mesa: e.mesa, clienteNome: e.nome, telefone: e.telefone, telefoneFinal: e.telefone.slice(-4),
+        perfilId: e.perfis[0], pessoas: e.perfis.length,
+        pessoasLista: { create: e.perfis.map((perfilId, i) => ({ ordem: i + 1, perfilId })) },
+      },
+    });
   }
 
   /** Volta a comanda ao começo para repetir a apresentação. O log de eventos é mantido. */
@@ -63,6 +82,9 @@ export class DemoService implements OnModuleInit {
       this.prisma.pagamento.deleteMany({ where: { comandaId: comanda.id } }),
       this.prisma.comanda.update({ where: { id: comanda.id }, data: { tentativasErradas: 0, bloqueadaAte: null } }),
     ]);
+    // painel do atendente: volta ao cenário de exemplo (2 comandas ativas)
+    await this.prisma.comanda.deleteMany({ where: { numero: { in: EXEMPLOS.map((x) => x.numero) } } });
+    for (const e of EXEMPLOS) await this.criarExemplo(e);
     return { ok: true };
   }
 }

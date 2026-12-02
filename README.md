@@ -56,3 +56,6 @@ Logo, ☰ à esquerda da busca, busca de produtos, Aa (tamanho do texto, claro/e
 - Pagamento: crédito, débito, Pix ou dinheiro; conta toda, partes iguais ou por itens; serviço de 10% pode ser retirado. Cartão quitado é liberado quando lido de novo para um novo cadastro.
 - Rodar a migration: `npx prisma migrate deploy` (no Render é automático).
 - **Migration 0006**: rodízio por pessoa dentro da comanda (cada pessoa com seu rodízio ou sem rodízio). No `/maquineta`: leitor de QR pela câmera (HTTPS ou localhost), máscaras de celular/mesa/nome e pagamento por valor escolhido.
+
+## Painel de comandas (maquineta)
+Tela **Comandas** na maquineta (`/maquineta`): mostra os cartões 1–10 (`TOTAL_CARTOES`, padrão 10), ativos e livres, com filtro. Na demonstração, as comandas 4 e 7 vêm ativas (clientes fictícios) e as outras 8 livres. Tocar numa ativa abre a comanda; numa livre abre o cadastro. API: `GET /api/pos/comandas`; SDK: `listarComandas()`.

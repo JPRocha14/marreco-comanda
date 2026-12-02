@@ -8,6 +8,7 @@ export class PosController {
   constructor(private readonly svc: PosService) {}
 
   @Get('perfis') perfis() { return this.svc.perfis(); }
+  @Get('comandas') listar() { return this.svc.listar(); }
   @Get('comandas/buscar') buscar(@Query('codigo') codigo: string) { return this.svc.buscar(codigo); }
   @Post('comandas') cadastrar(@Body() b: Cadastro) { return this.svc.cadastrar(b); }
   @Get('comandas/:id') comanda(@Param('id') id: string) { return this.svc.comanda(id); }
