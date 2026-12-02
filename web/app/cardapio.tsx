@@ -1,9 +1,10 @@
 import type React from 'react';
 import { useRouter } from 'expo-router';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, View } from 'react-native';
 import { api, CardapioResp, ErroApi, EstadoComanda, ItemCardapio, useAtualizando } from '../src/api';
 import { Carrossel } from '../src/Carrossel';
+import { Link } from 'expo-router';
 import { Esqueleto } from '../src/Esqueleto';
 import { Foto } from '../src/Foto';
 import { brl } from '../src/format';
@@ -17,6 +18,8 @@ import { Text } from '../src/ui';
 import { useExigirSessao } from '../src/useSessao';
 
 const RODIZIO = '__rodizio__';
+// Lembra onde o cliente estava (rolagem, aba, carrinho) ao ir para "Pedidos e conta" e voltar.
+const memoria = { y: 0, aba: RODIZIO, carrinho: {} as Record<string, number> };
 
 export default function Cardapio() {
   const router = useRouter();
@@ -27,15 +30,19 @@ export default function Cardapio() {
   const cardapio = useAtualizando(() => api<CardapioResp>('/api/cardapio'), 60000);
   const comanda = useAtualizando(() => api<EstadoComanda>('/api/comanda'), 3000);
   useExigirSessao(cardapio.erro ?? comanda.erro);
-  const [aba, setAba] = useState(RODIZIO);
+  const [aba, setAba] = useState(memoria.aba);
   // Cardápio contínuo: a barra de cima acompanha a rolagem (scroll-spy) e também leva ao trecho tocado.
   const lista = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const barra = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const yDaSecao = useRef<Record<string, number>>({});
   const xDaAba = useRef<Record<string, { x: number; w: number }>>({});
   const travaAte = useRef(0);
-  const abaRef = useRef(RODIZIO);
-  const [carrinho, setCarrinho] = useState<Record<string, number>>({});
+  const abaRef = useRef(memoria.aba);
+  const bodyY = useRef(0);
+  const stickyH = useRef(0);
+  const restaurado = useRef(false);
+  const [carrinho, setCarrinhoState] = useState<Record<string, number>>(memoria.carrinho);
+  const setCarrinho = (f: Record<string, number> | ((c: Record<string, number>) => Record<string, number>)) => setCarrinhoState((c) => { const n = typeof f === 'function' ? f(c) : f; memoria.carrinho = n; return n; });
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
@@ -80,30 +87,45 @@ export default function Cardapio() {
   function marcarAba(id: string) {
     if (abaRef.current === id) return;
     abaRef.current = id;
+    memoria.aba = id;
     setAba(id);
     const a = xDaAba.current[id];
     if (a) barra.current?.scrollTo({ x: Math.max(0, a.x - 12), animated: true });
   }
 
+  const topoDa = (id: string) => bodyY.current + yDaSecao.current[id] - stickyH.current;
+
   function aoRolar(e: NativeSyntheticEvent<NativeScrollEvent>) {
-    if (Date.now() < travaAte.current) return; // rolagem causada por toque na barra
     const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
+    if (restaurado.current) { memoria.y = contentOffset.y; }
+    if (Date.now() < travaAte.current) return; // rolagem causada por toque na barra
     const ids = Object.keys(yDaSecao.current).sort((a, b) => yDaSecao.current[a] - yDaSecao.current[b]);
     if (ids.length === 0) return;
     const fim = contentOffset.y + layoutMeasurement.height >= contentSize.height - 4;
     let ativa = ids[0];
-    for (const id of ids) if (yDaSecao.current[id] <= contentOffset.y + 24) ativa = id;
+    for (const id of ids) if (topoDa(id) <= contentOffset.y + 24) ativa = id;
     marcarAba(fim ? ids[ids.length - 1] : ativa);
   }
 
   function irPara(id: string) {
     setErro(null);
-    const y = yDaSecao.current[id];
-    if (y === undefined) return;
+    if (yDaSecao.current[id] === undefined) return;
     travaAte.current = Date.now() + 700;
     marcarAba(id);
-    lista.current?.scrollTo({ y, animated: true });
+    lista.current?.scrollTo({ y: Math.max(0, topoDa(id)), animated: true });
   }
+
+  // volta exatamente para onde o cliente estava (aba e rolagem)
+  useEffect(() => {
+    if (!dados || restaurado.current) return;
+    const timer = setTimeout(() => {
+      if (memoria.y > 0) lista.current?.scrollTo({ y: memoria.y, animated: false });
+      const a = xDaAba.current[memoria.aba];
+      if (a) barra.current?.scrollTo({ x: Math.max(0, a.x - 12), animated: false });
+      restaurado.current = true;
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [dados]);
 
   const aoMedir = (id: string) => (e: LayoutChangeEvent) => { yDaSecao.current[id] = e.nativeEvent.layout.y; };
 
@@ -142,30 +164,40 @@ export default function Cardapio() {
 
   const abas = dados ? [{ id: RODIZIO, nome: dados.rodizio.nome, imagem: dados.rodizio.imagem }, ...dados.categorias.map((c) => ({ id: c.nome, nome: c.nome, imagem: c.imagem }))] : [];
 
-  return (
-    <View style={{ flex: 1, backgroundColor: cor.fundo }}>
-      <Topo busca={busca} setBusca={setBusca} abrirMenu={() => setMenuAberto(true)} />
-      <MenuLateral aberto={menuAberto} fechar={() => setMenuAberto(false)} irCardapio={() => { setBusca(''); lista.current?.scrollTo({ y: 0, animated: true }); }} />
-      <View style={{ paddingHorizontal: 16, paddingVertical: 10, backgroundColor: cor.cartao, borderTopWidth: 1, borderTopColor: cor.linha }}>
+  const estrutura = (
+    <View
+      onLayout={(e) => { stickyH.current = e.nativeEvent.layout.height; }}
+      style={{ backgroundColor: cor.cartao, borderBottomWidth: 1, borderBottomColor: cor.linha, zIndex: 10 }}
+    >
+      <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8 }}>
         <Text style={{ fontSize: 17, fontWeight: '800', color: cor.tinta }}>{comanda.dados?.cliente ?? ''} · {t('mesa')} {comanda.dados?.mesa ?? '–'}</Text>
         {leva ? (
           <View style={{ marginTop: 6 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-              {Array.from({ length: leva.limite }).map((_, k) => {
-                const estado = k < leva.emPreparo ? 'preparo' : k < leva.emPreparo + naLeva ? 'carrinho' : 'livre';
-                return <View key={k} style={{ width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: estado === 'preparo' ? cor.alerta : cor.primariaTexto, backgroundColor: estado === 'preparo' ? cor.alerta : estado === 'carrinho' ? cor.primariaTexto : 'transparent' }} />;
-              })}
-              <Text style={{ color: cor.tinta, fontSize: 15, fontWeight: '800', marginLeft: 4 }}>{t('preparo')}: {leva.emPreparo} {t('de')} {leva.limite}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <Text style={{ color: cor.tinta, fontSize: 15, fontWeight: '800' }}>{t('preparo')}: {leva.emPreparo} {t('de')} {leva.limite}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 }}>
+                <View style={{ flexDirection: 'row', gap: 4, flexShrink: 1, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                  {Array.from({ length: leva.limite }).map((_, k) => {
+                    const estado = k < leva.emPreparo ? 'preparo' : k < leva.emPreparo + naLeva ? 'carrinho' : 'livre';
+                    return <View key={k} style={{ width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: estado === 'preparo' ? cor.alerta : cor.primariaTexto, backgroundColor: estado === 'preparo' ? cor.alerta : estado === 'carrinho' ? cor.primariaTexto : 'transparent' }} />;
+                  })}
+                </View>
+                <Link href="/pedidos" replace asChild>
+                  <Pressable style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14, borderWidth: 1, borderColor: cor.primariaTexto }}>
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: cor.primariaTexto }}>{t('verPedidos')}</Text>
+                  </Pressable>
+                </Link>
+              </View>
             </View>
             <Text style={{ marginTop: 4, fontSize: 14, fontWeight: '800', color: leva.disponiveis === 0 ? cor.alerta : cor.ok }}>
-              {leva.disponiveis === 0 ? t('cheio') : t('vagas', { n: leva.disponiveis - naLeva })}
+              {leva.disponiveis === 0 ? t('cheio') : t('vagas', { n: Math.max(0, leva.disponiveis - naLeva) })}
             </Text>
           </View>
         ) : null}
       </View>
 
       {/* Rolagem lateral dos tópicos, como no cardápio do site */}
-      <View style={{ backgroundColor: cor.cartao, borderBottomWidth: 1, borderBottomColor: cor.linha, display: buscando ? 'none' : 'flex' }}>
+      <View style={{ borderTopWidth: 1, borderTopColor: cor.linha, display: buscando ? 'none' : 'flex' }}>
         <ScrollView ref={barra} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ padding: 10, gap: 8 }}>
           {abas.length === 0 ? <View style={{ height: 78, width: 300 }} /> : abas.map((a) => {
             const ativa = a.id === aba;
@@ -179,17 +211,30 @@ export default function Cardapio() {
           })}
         </ScrollView>
       </View>
+    </View>
+  );
 
-      {erro ? <View style={{ backgroundColor: cor.erroFundo, padding: 12 }}><Text style={{ color: cor.erro, fontWeight: '700' }}>{erro}</Text></View> : null}
-
+  return (
+    <View style={{ flex: 1, backgroundColor: cor.fundo }}>
+      <MenuLateral aberto={menuAberto} fechar={() => setMenuAberto(false)} irCardapio={() => { setBusca(''); lista.current?.scrollTo({ y: 0, animated: true }); }} />
       <ScrollView
         ref={lista}
         onScroll={aoRolar}
         scrollEventThrottle={16}
+        stickyHeaderIndices={[2]}
         contentContainerStyle={{ paddingBottom: 360 }}
         style={{ flex: 1 }}
       >
-        <View style={{ maxWidth: 640, width: '100%', alignSelf: 'center' }}>
+        {/* 0 · topo (rola junto com a página) */}
+        <View style={{ zIndex: 30 }}><Topo busca={busca} setBusca={setBusca} abrirMenu={() => setMenuAberto(true)} /></View>
+        {/* 1 · fotos do restaurante (rola junto; arrastar para o lado, sem clique) */}
+        <View>{buscando ? null : <Carrossel />}</View>
+        {/* 2 · FIXO: cliente, mesa, vagas e tópicos */}
+        {estrutura}
+        {/* 3 · corpo */}
+        <View onLayout={(e) => { bodyY.current = e.nativeEvent.layout.y; }}>
+          {erro ? <View style={{ backgroundColor: cor.erroFundo, padding: 12 }}><Text style={{ color: cor.erro, fontWeight: '700' }}>{erro}</Text></View> : null}
+          <View style={{ maxWidth: 640, width: '100%', alignSelf: 'center' }}>
           {!dados ? <Esqueleto linhas={6} /> : buscando ? (
             <>
               <Text style={tituloSecao()}>{t('resultados')}</Text>
@@ -197,7 +242,6 @@ export default function Cardapio() {
             </>
           ) : (
             <>
-              <Carrossel />
               <View onLayout={aoMedir(RODIZIO)}>
                 <View style={{ margin: 12, padding: 16, borderRadius: raio, backgroundColor: cor.primaria }}>
                   <Text style={{ color: '#fff', fontSize: 20, fontWeight: '900' }}>{dados.rodizio.nome}</Text>
@@ -218,6 +262,8 @@ export default function Cardapio() {
               ))}
             </>
           )}
+        </View>
+
         </View>
       </ScrollView>
 

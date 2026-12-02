@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import type React from 'react';
+import { useRef, useState } from 'react';
 import { Image, Linking, Platform, Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 import { Hamburguer, Icone } from './Icone';
 import { IDIOMAS, useI18n } from './i18n';
@@ -36,9 +37,10 @@ const caixa = () => ({ height: 44, minWidth: 44, paddingHorizontal: 8, borderRad
 /** Cabeçalho igual ao do cardápio oficial. Única diferença pedida: ☰ à esquerda da busca. */
 export function Topo({ busca, setBusca, abrirMenu }: { busca: string; setBusca: (s: string) => void; abrirMenu: () => void }) {
   const { t, idioma, setIdioma } = useI18n();
-  const { modo, setModo, maior, menor, restaurar, escala } = useTema();
+  const { modo, setModo, maior, menor, restaurar } = useTema();
   const [painel, setPainel] = useState<null | 'aa' | 'idioma'>(null);
   const [copiado, setCopiado] = useState(false);
+  const campo = useRef<React.ComponentRef<typeof TextInput>>(null);
   const { width } = useWindowDimensions();
   const largo = width >= 768; // Instagram no topo só em tela larga; no celular fica no menu lateral (como no site)
   const compartilhar = useCompartilhar(() => { setCopiado(true); setTimeout(() => setCopiado(false), 2000); });
@@ -52,14 +54,15 @@ export function Topo({ busca, setBusca, abrirMenu }: { busca: string; setBusca: 
         <Pressable onPress={abrirMenu} accessibilityLabel={t('menu')} style={[caixa(), { width: 44, paddingHorizontal: 0 }]}>
           <Hamburguer cor={cor.tinta} />
         </Pressable>
-        <View style={[caixa(), { flex: 1, minWidth: 0, justifyContent: 'flex-start', paddingHorizontal: 10 }]}>
+        <Pressable onPress={() => campo.current?.focus()} style={[caixa(), { flex: 1, minWidth: 0, justifyContent: 'flex-start', paddingHorizontal: 10 }]}>
           <Icone nome="search" tam={18} cor={cor.suave} />
           <TextInput
+            ref={campo} returnKeyType="search" autoCorrect={false} autoCapitalize="none"
             value={busca} onChangeText={setBusca} placeholder={t('buscar')} placeholderTextColor={cor.suave}
             style={{ flex: 1, minWidth: 0, color: cor.tinta, fontSize: 14, fontWeight: '600', outlineStyle: 'none' } as object}
           />
           {busca ? <Pressable onPress={() => setBusca('')} accessibilityLabel={t('fechar')}><Icone nome="x-lg" tam={14} cor={cor.suave} /></Pressable> : null}
-        </View>
+        </Pressable>
         {largo ? (
           <Pressable onPress={() => { Linking.openURL(MARRECO.instagram); }} accessibilityLabel={t('instagram')} style={caixa()}>
             <Icone nome="instagram" tam={20} cor={cor.tinta} />
@@ -77,12 +80,14 @@ export function Topo({ busca, setBusca, abrirMenu }: { busca: string; setBusca: 
         </Pressable>
       </View>
 
+      {painel ? <Pressable onPress={() => setPainel(null)} accessibilityLabel={t('fechar')} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 25 } as object} /> : null}
+
       {painel === 'aa' ? (
-        <View style={{ position: 'absolute', top: 60, right: 8, width: 260, backgroundColor: cor.cartao, borderRadius: raio, padding: 14, borderWidth: 1, borderColor: cor.linha, ...sombra }}>
+        <View style={{ position: 'absolute', top: 60, right: 8, width: 260, zIndex: 30, backgroundColor: cor.cartao, borderRadius: raio, padding: 14, borderWidth: 1, borderColor: cor.linha, ...sombra }}>
           <Text style={{ fontWeight: '800', color: cor.tinta, marginBottom: 8 }}>{t('tamanhoTexto')}</Text>
           <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
             <Pressable onPress={menor} accessibilityLabel="A−" style={btn()}><Text style={{ color: cor.tinta, fontWeight: '800' }}>A−</Text></Pressable>
-            <Pressable onPress={restaurar} style={btn()}><Text style={{ color: cor.tinta, fontWeight: '800' }}>{Math.round(escala * 100)}%</Text></Pressable>
+            <Pressable onPress={restaurar} accessibilityLabel="A" style={btn()}><Text style={{ color: cor.tinta, fontWeight: '800' }}>A</Text></Pressable>
             <Pressable onPress={maior} accessibilityLabel="A+" style={btn()}><Text style={{ color: cor.tinta, fontWeight: '800' }}>A+</Text></Pressable>
           </View>
           <Text style={{ fontWeight: '800', color: cor.tinta, marginBottom: 8 }}>{t('aparencia')}</Text>
@@ -94,7 +99,7 @@ export function Topo({ busca, setBusca, abrirMenu }: { busca: string; setBusca: 
       ) : null}
 
       {painel === 'idioma' ? (
-        <View style={{ position: 'absolute', top: 60, right: 8, width: 200, backgroundColor: cor.cartao, borderRadius: raio, paddingVertical: 6, borderWidth: 1, borderColor: cor.linha, ...sombra }}>
+        <View style={{ position: 'absolute', top: 60, right: 8, width: 200, zIndex: 30, backgroundColor: cor.cartao, borderRadius: raio, paddingVertical: 6, borderWidth: 1, borderColor: cor.linha, ...sombra }}>
           {IDIOMAS.map((i) => (
             <Pressable key={i.id} onPress={() => { setIdioma(i.id); setPainel(null); }} accessibilityLabel={i.nome} style={{ paddingHorizontal: 14, paddingVertical: 11, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Bandeira pais={i.pais} />
