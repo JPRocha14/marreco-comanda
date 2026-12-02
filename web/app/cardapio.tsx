@@ -9,6 +9,7 @@ import { Esqueleto } from '../src/Esqueleto';
 import { Foto } from '../src/Foto';
 import { brl } from '../src/format';
 import { useI18n } from '../src/i18n';
+import { ItemDetalhe } from '../src/ItemDetalhe';
 import { MenuLateral } from '../src/MenuLateral';
 import { Nav } from '../src/Nav';
 import { useTema } from '../src/tema';
@@ -27,6 +28,7 @@ export default function Cardapio() {
   const { t, cat } = useI18n();
   const [busca, setBusca] = useState('');
   const [menuAberto, setMenuAberto] = useState(false);
+  const [aberto, setAberto] = useState<string | null>(null);
   const cardapio = useAtualizando(() => api<CardapioResp>('/api/cardapio'), 60000);
   const comanda = useAtualizando(() => api<EstadoComanda>('/api/comanda'), 3000);
   useExigirSessao(cardapio.erro ?? comanda.erro);
@@ -132,14 +134,15 @@ export default function Cardapio() {
   const linha = (i: ItemCardapio) => {
     const q = carrinho[i.id] ?? 0;
     return (
-      <View key={i.id} style={{ backgroundColor: cor.cartao, marginHorizontal: 12, marginBottom: 8, borderRadius: raio, padding: 10, flexDirection: 'row', alignItems: 'center', ...sombra }}>
+      <Pressable key={i.id} onPress={() => setAberto(i.id)} accessibilityLabel={i.nome} style={{ backgroundColor: cor.cartao, marginHorizontal: 12, marginBottom: 8, borderRadius: raio, padding: 10, flexDirection: 'row', alignItems: 'center', ...sombra }}>
         {i.foto ? <Foto arquivo={i.foto} style={{ width: 84, height: 84, borderRadius: 12, marginRight: 12 }} /> : null}
         <View style={{ flex: 1, paddingRight: 8 }}>
           <Text style={{ fontSize: 16, fontWeight: '700', color: cor.tinta }}>{i.nome}</Text>
           {i.descricao ? <Text numberOfLines={2} style={{ color: cor.suave, fontSize: 13, marginTop: 2 }}>{i.descricao}</Text> : null}
-          <Text style={{ marginTop: 6, fontWeight: '800', color: i.incluso ? cor.ok : cor.tinta }}>
-            {i.incluso ? t('incluso') : brl(i.precoCents ?? 0)}
-          </Text>
+          <View style={{ marginTop: 6, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 2 }}>
+            {i.precoCents !== null ? <Text style={{ fontWeight: '800', color: cor.tinta, fontSize: 14 }}>{brl(i.precoCents)}</Text> : null}
+            {i.incluso ? <Text numberOfLines={1} style={{ fontWeight: '800', color: cor.ok, fontSize: 13, flexShrink: 0 }}>{t('incluso')}</Text> : null}
+          </View>
         </View>
         <View style={{ alignItems: 'center', gap: 6 }}>
           <Pressable onPress={() => mudar(i.id, 1)} style={botao(true)}><Text style={txtBotao(true)}>+</Text></Pressable>
@@ -150,7 +153,7 @@ export default function Cardapio() {
             </>
           ) : null}
         </View>
-      </View>
+      </Pressable>
     );
   };
 
@@ -216,6 +219,7 @@ export default function Cardapio() {
 
   return (
     <View style={{ flex: 1, backgroundColor: cor.fundo }}>
+      <ItemDetalhe item={aberto ? itens.get(aberto) ?? null : null} qtd={aberto ? carrinho[aberto] ?? 0 : 0} mudar={(d) => aberto && mudar(aberto, d)} fechar={() => { setAberto(null); setErro(null); }} erro={erro} />
       <MenuLateral aberto={menuAberto} fechar={() => setMenuAberto(false)} irCardapio={() => { setBusca(''); lista.current?.scrollTo({ y: 0, animated: true }); }} />
       <ScrollView
         ref={lista}
