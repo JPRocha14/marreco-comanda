@@ -49,8 +49,13 @@ export function useAtualizando<T>(buscar: () => Promise<T>, ms = 2500) {
   return { dados, erro, recarregar };
 }
 
-export interface ItemCardapio { id: string; nome: string; descricao: string | null; precoCents: number | null; incluso: boolean; maxPorPessoaRodizio: number | null }
-export interface Categoria { nome: string; estacao: string; itens: ItemCardapio[] }
+export interface ItemCardapio {
+  id: string; nome: string; descricao: string | null; categoria: string; precoCents: number | null;
+  incluso: boolean; maxPorPessoaRodizio: number | null; foto: string | null;
+}
+export interface Categoria { nome: string; imagem: string; itens: ItemCardapio[] }
+export interface Rodizio { perfilId: string; nome: string; precoCents: number; imagem: string; secoes: { titulo: string; itens: ItemCardapio[] }[] }
+export interface CardapioResp { rodizio: Rodizio; categorias: Categoria[] }
 export interface PedidoView {
   id: string; numero: number; temRodizio: boolean; status: 'NOVO' | 'CONFIRMADO' | 'SAIU';
   itens: { nome: string; qtd: number; incluso: boolean }[];

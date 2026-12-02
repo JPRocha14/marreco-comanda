@@ -5,8 +5,14 @@ import { erro } from '../common/erro';
 import { BLOQUEIO_MINUTOS, MAX_TENTATIVAS, calcularConta, limiteDaLeva, validarPedido, type ItemCatalogo, type ItemSolicitado } from '../domain/regras';
 import { EventosService } from '../eventos/eventos.service';
 import { PrismaService } from '../prisma/prisma.service';
+import menu from '../demo/menu.json';
 
 type Tx = Prisma.TransactionClient;
+
+// Fotos e ordem/imagem das categorias vêm do cardápio do site (menu.json), sem passar pelo banco.
+const FOTOS = new Map((menu.itens as { id: string; foto?: string }[]).filter((i) => i.foto).map((i) => [i.id, i.foto as string]));
+const CATEGORIAS = menu.categorias as { nome: string; ordem: number; imagem: string }[];
+const RODIZIO_IMAGEM = menu.rodizioImagem;
 
 @Injectable()
 export class ComandaService {
@@ -66,27 +72,42 @@ export class ComandaService {
   }
 
   async cardapio(comandaId: string) {
-    const comanda = await this.prisma.comanda.findUniqueOrThrow({ where: { id: comandaId } });
+    const comanda = await this.prisma.comanda.findUniqueOrThrow({ where: { id: comandaId }, include: { perfil: true } });
     const itens = await this.prisma.item.findMany({ orderBy: [{ ordemCategoria: 'asc' }, { ordem: 'asc' }] });
-    const categorias: { nome: string; estacao: string; itens: unknown[] }[] = [];
-    for (const i of itens) {
-      const incluso = i.perfisIncluso.includes(comanda.perfilId);
-      if (i.precoCents === null && !incluso) continue; // item exclusivo de outro perfil
-      let cat = categorias[categorias.length - 1];
-      if (!cat || cat.nome !== i.categoria) {
-        cat = { nome: i.categoria, estacao: i.estacao, itens: [] };
-        categorias.push(cat);
-      }
-      cat.itens.push({
+
+    const visiveis = itens
+      .map((i) => ({
         id: i.id,
         nome: i.nome,
         descricao: i.descricao,
+        categoria: i.categoria,
         precoCents: i.precoCents,
-        incluso,
-        maxPorPessoaRodizio: incluso ? i.maxPorPessoaRodizio : null,
-      });
-    }
-    return { categorias };
+        incluso: i.perfisIncluso.includes(comanda.perfilId),
+        maxPorPessoaRodizio: i.perfisIncluso.includes(comanda.perfilId) ? i.maxPorPessoaRodizio : null,
+        foto: FOTOS.get(i.id) ?? null,
+      }))
+      // item sem preço só aparece para quem tem o rodízio que o inclui
+      .filter((i) => i.precoCents !== null || i.incluso);
+
+    // Todas as categorias, na ordem do cardápio do site; itens do rodízio do cliente vêm marcados como "incluso".
+    const categorias = CATEGORIAS.map((c) => ({
+      nome: c.nome,
+      imagem: c.imagem,
+      itens: visiveis.filter((i) => i.categoria === c.nome),
+    })).filter((c) => c.itens.length > 0);
+
+    // Aba do rodízio: só o que está incluso no perfil deste cliente, separado por tipo.
+    const fritas = comanda.perfilId === 'mini-fritas';
+    const titulo = (cat: string) =>
+      cat === 'Mini-Burgers' ? 'Mini-Burgers' : cat === 'Entradinhas' ? (fritas ? 'Fritas inclusas' : 'Entradinhas inclusas') : cat === 'Pastéis' ? 'Pastéis inclusos' : `${cat} inclusos`;
+    const secoes = categorias
+      .map((c) => ({ titulo: titulo(c.nome), itens: c.itens.filter((i) => i.incluso) }))
+      .filter((sec) => sec.itens.length > 0);
+
+    return {
+      rodizio: { perfilId: comanda.perfil.id, nome: comanda.perfil.nome, precoCents: comanda.perfil.precoCents, imagem: RODIZIO_IMAGEM, secoes },
+      categorias,
+    };
   }
 
   private async levaAberta(db: Tx | PrismaService, comandaId: string): Promise<boolean> {

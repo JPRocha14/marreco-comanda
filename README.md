@@ -10,7 +10,7 @@ Stack (a mesma do DoaMed): Expo (React Native web) + NestJS + Prisma + Postgres.
 export DATABASE_URL=postgresql://usuario:senha@localhost:5432/marreco
 
 # 2) Telas
-cd web && npm install && npx expo export --platform web
+cd web && npm install && npm run fotos && npm run build
 
 # 3) API (aplica as migrações, carrega cardápio e comanda demo, serve as telas)
 cd ../backend && npm install && npm run build && npm run start:render
@@ -33,3 +33,6 @@ Cada ação grava uma linha em `Evento` (qr_escaneado, validacao_ok/erro, leva_e
 
 ## Pendências
 nomes dos 4 pastéis doces (provisórios) · duração do bloqueio · se "saiu" libera a próxima leva · hospedagem (`render.yaml` pronto; Neon para o banco).
+
+## Fotos e ícone
+As fotos dos itens são as do cardápio do Marreco (137 itens têm foto; os demais não têm no site). `cd web && npm run fotos` baixa os arquivos originais, sem recomprimir, para `web/public/fotos`; sem esse passo a tela busca as fotos direto do site. O ícone da aba é a logomarca do cardápio.

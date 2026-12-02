@@ -5,7 +5,7 @@ services:
     name: marreco-comanda
     runtime: node
     plan: free
-    buildCommand: cd web && npm ci && npx expo export --platform web && cd ../backend && npm ci && npm run build
+    buildCommand: cd web && npm ci && npm run fotos && npm run build && cd ../backend && npm ci && npm run build
     startCommand: cd backend && npm run start:render
     healthCheckPath: /api/saude
     envVars:
