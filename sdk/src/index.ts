@@ -15,15 +15,20 @@ export interface Perfil { id: string; nome: string; precoCents: number }
 
 export interface LinhaConta { nome: string; qtd: number; valorCents: number; incluso: boolean }
 export interface PagamentoRegistrado { id: string; forma: FormaPagamento; valorCents: number; descricao: string | null; criadoEm?: string }
+export interface LinhaRodizio { nome: string; qtd: number; precoCents: number }
 export interface Conta {
-  rodizioNome: string; pessoas: number; baseCents: number; extrasCents: number; subtotalCents: number;
+  rodizioNome: string; rodizios: LinhaRodizio[]; pessoas: number; baseCents: number; extrasCents: number; subtotalCents: number;
   taxaPct: number; taxaCents: number; totalCents: number; linhas: LinhaConta[];
   pagoCents: number; saldoCents: number; pagamentos: PagamentoRegistrado[];
 }
 
+/** Uma pessoa da comanda. `perfilId` vazio = não consome rodízio. */
+export interface Pessoa { perfilId: string | null }
+export interface PessoaDaComanda extends Pessoa { perfilNome: string | null; precoCents: number }
+
 export interface Comanda {
   id: string; numero: number; qrToken: string; mesa: number; cliente: string; telefoneFinal: string; telefone: string | null;
-  perfil: Perfil; pessoas: number; taxaPct: number; qtdPedidos: number; conta: Conta;
+  pessoas: number; pessoasLista: PessoaDaComanda[]; taxaPct: number; qtdPedidos: number; conta: Conta;
   /** true quando já foi paga por inteiro: ler o cartão de novo permite cadastrar outro cliente */
   quitada: boolean;
 }
@@ -33,7 +38,7 @@ export interface ItemCardapio {
   incluso: boolean; maxPorPessoaRodizio: number | null; foto: string | null;
 }
 export interface Cardapio {
-  rodizio: { perfilId: string; nome: string; precoCents: number; secoes: { titulo: string; itens: ItemCardapio[] }[] };
+  rodizio: { perfilId: string | null; nome: string; precoCents: number; secoes: { titulo: string; itens: ItemCardapio[] }[] };
   categorias: { nome: string; itens: ItemCardapio[] }[];
 }
 
@@ -47,12 +52,15 @@ export interface ComandaDetalhada extends Comanda {
 
 export interface NovoCadastro {
   /** número impresso no cartão ("12") ou o conteúdo lido no QR (link ou "c-12") */
-  codigo: string; nome: string; telefone: string; mesa: number; perfilId: string; pessoas?: number;
+  codigo: string; nome: string; telefone: string; mesa: number;
+  /** a primeira pessoa é o titular; cada uma com o seu rodízio (ou nenhum) */
+  pessoas: Pessoa[];
 }
 export interface ItemPedido { itemId: string; qtd: number }
 export type Pagamento =
   | { forma: FormaPagamento; modo: 'total' }
   | { forma: FormaPagamento; modo: 'partes'; partes: number }
+  | { forma: FormaPagamento; modo: 'valor'; valorCents: number }
   | { forma: FormaPagamento; modo: 'itens'; itens: { nome: string; qtd: number; precoUnitCents: number }[] };
 
 export class MarrecoErro extends Error {
@@ -107,8 +115,8 @@ export class MarrecoPOS {
 
   comanda(id: string) { return this.chamar<ComandaDetalhada>('GET', `/comandas/${id}`); }
 
-  /** Acrescenta (ou reduz) pessoas na mesma comanda; o rodízio é cobrado por pessoa. */
-  definirPessoas(id: string, pessoas: number) { return this.chamar<Comanda>('PATCH', `/comandas/${id}`, { pessoas }); }
+  /** Define quem está na comanda e o rodízio de cada um (muda o tipo de cliente, soma ou tira pessoas). */
+  definirPessoas(id: string, pessoas: Pessoa[]) { return this.chamar<Comanda>('PATCH', `/comandas/${id}`, { pessoas }); }
 
   /** Cobra ou isenta os 10% de serviço. */
   definirServico(id: string, taxaPct: 0 | 10) { return this.chamar<Comanda>('PATCH', `/comandas/${id}`, { taxaPct }); }

@@ -36,8 +36,8 @@ export function limiteDaLeva(pessoas: number): number {
 }
 
 export interface ContextoPedido {
-  perfilId: string;
-  pessoas: number;
+  /** um perfil de rodízio por pessoa que consome rodízio (quem não consome rodízio fica de fora) */
+  perfis: string[];
   /** itens do rodízio já pedidos que a cozinha ainda não marcou como "saiu" (ocupam vaga) */
   emPreparo: number;
   /** quanto de cada item incluso já foi pedido na comanda (para o limite por pessoa) */
@@ -66,13 +66,14 @@ export function validarPedido(
   for (const [itemId, qtd] of somado) {
     const item = catalogo.get(itemId);
     if (!item) return { ok: false, codigo: 'ITEM_INEXISTENTE', mensagem: 'Item não encontrado no cardápio.' };
-    const incluso = item.perfisIncluso.includes(ctx.perfilId);
+    const quemInclui = ctx.perfis.filter((p) => item.perfisIncluso.includes(p)).length;
+    const incluso = quemInclui > 0;
     if (item.precoCents === null && !incluso) {
       return { ok: false, codigo: 'ITEM_INDISPONIVEL', mensagem: `${item.nome} só está disponível no rodízio.` };
     }
     if (incluso && item.maxPorPessoaRodizio !== null) {
       const total = (ctx.jaPedidoRodizio[itemId] ?? 0) + qtd;
-      const maximo = item.maxPorPessoaRodizio * ctx.pessoas;
+      const maximo = item.maxPorPessoaRodizio * quemInclui;
       if (total > maximo) {
         return {
           ok: false,
@@ -86,7 +87,7 @@ export function validarPedido(
   }
 
   if (rodizioQtd > 0) {
-    const limite = limiteDaLeva(ctx.pessoas);
+    const limite = limiteDaLeva(ctx.perfis.length);
     const vagas = Math.max(0, limite - ctx.emPreparo);
     if (rodizioQtd > vagas) {
       return {
@@ -109,8 +110,15 @@ export interface LinhaConta {
   incluso: boolean;
 }
 
+export interface LinhaRodizio {
+  nome: string;
+  qtd: number;
+  precoCents: number;
+}
+
 export interface Conta {
   rodizioNome: string;
+  rodizios: LinhaRodizio[];
   pessoas: number;
   baseCents: number;
   extrasCents: number;
@@ -122,12 +130,20 @@ export interface Conta {
 }
 
 export function calcularConta(
-  perfil: { nome: string; precoCents: number },
+  /** um perfil por pessoa que consome rodízio */
+  perfisRodizio: { nome: string; precoCents: number }[],
   pessoas: number,
   itens: { nome: string; qtd: number; precoUnitCents: number; incluso: boolean }[],
   taxaPct: number,
 ): Conta {
-  const baseCents = perfil.precoCents * pessoas; // PREMISSA: valor do rodízio × pessoas da comanda
+  const porNome = new Map<string, LinhaRodizio>();
+  for (const p of perfisRodizio) {
+    const atual = porNome.get(p.nome);
+    if (atual) atual.qtd += 1;
+    else porNome.set(p.nome, { nome: p.nome, qtd: 1, precoCents: p.precoCents });
+  }
+  const rodizios = [...porNome.values()];
+  const baseCents = perfisRodizio.reduce((s, p) => s + p.precoCents, 0); // cada pessoa paga o rodízio que escolheu
   const linhas: LinhaConta[] = [];
   let extrasCents = 0;
   for (const i of itens) {
@@ -138,7 +154,8 @@ export function calcularConta(
   const subtotalCents = baseCents + extrasCents;
   const taxaCents = Math.round((subtotalCents * taxaPct) / 100);
   return {
-    rodizioNome: perfil.nome,
+    rodizioNome: rodizios.length === 0 ? 'Sem rodízio' : rodizios.map((r) => (r.qtd > 1 ? `${r.qtd}× ${r.nome}` : r.nome)).join(' + '),
+    rodizios,
     pessoas,
     baseCents,
     extrasCents,

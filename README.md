@@ -55,3 +55,4 @@ Logo, ☰ à esquerda da busca, busca de produtos, Aa (tamanho do texto, claro/e
 - O celular completo é guardado no cadastro (o cliente continua validando com os 4 últimos dígitos).
 - Pagamento: crédito, débito, Pix ou dinheiro; conta toda, partes iguais ou por itens; serviço de 10% pode ser retirado. Cartão quitado é liberado quando lido de novo para um novo cadastro.
 - Rodar a migration: `npx prisma migrate deploy` (no Render é automático).
+- **Migration 0006**: rodízio por pessoa dentro da comanda (cada pessoa com seu rodízio ou sem rodízio). No `/maquineta`: leitor de QR pela câmera (HTTPS ou localhost), máscaras de celular/mesa/nome e pagamento por valor escolhido.

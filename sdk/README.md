@@ -17,12 +17,12 @@ try {
 }
 
 // 2. cadastrar o cliente
-const c = await pos.cadastrarCliente({ codigo: '12', nome: 'Maria', telefone: '71999991234', mesa: 7, perfilId: 'mini-fritas', pessoas: 2 });
+const c = await pos.cadastrarCliente({ codigo: '12', nome: 'Maria', telefone: '71999991234', mesa: 7, pessoas: [{ perfilId: 'mini-fritas' }, { perfilId: null }] }); // 2 pessoas: uma com rodízio, outra sem
 
 // 3. lançar pedido, ver a conta e pagar
 const cardapio = await pos.cardapio(c.id);
 await pos.lancarPedido(c.id, [{ itemId: cardapio.rodizio.secoes[0].itens[0].id, qtd: 2 }]);
-await pos.pagar(c.id, { forma: 'PIX', modo: 'partes', partes: 2 });
+await pos.pagar(c.id, { forma: 'PIX', modo: 'valor', valorCents: 10000 }); // também: 'total', 'partes', 'itens'
 ```
 
 Funções: `perfis`, `buscarComanda`, `cadastrarCliente`, `comanda`, `definirPessoas`, `definirServico`, `cardapio`, `lancarPedido`, `pagar`.

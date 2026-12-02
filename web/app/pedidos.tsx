@@ -77,7 +77,7 @@ export default function Pedidos() {
         <Text style={[titulo(), { marginTop: 8 }]}>Minha conta</Text>
         {!c ? <Esqueleto linhas={2} /> : (
           <View style={{ backgroundColor: cor.cartao, borderRadius: raio, padding: 16, ...sombra }}>
-            <Linha t={`${c.rodizioNome}${c.pessoas > 1 ? ` × ${c.pessoas}` : ''}`} v={brl(c.baseCents)} forte />
+            {c.rodizios?.length ? c.rodizios.map((r) => <Linha key={r.nome} t={`${r.qtd > 1 ? `${r.qtd}× ` : ''}${r.nome}`} v={brl(r.precoCents * r.qtd)} forte />) : null}
             {c.linhas.filter((l) => !l.incluso).map((l, k) => <Linha key={k} t={`${l.qtd}× ${l.nome}`} v={brl(l.valorCents)} />)}
             <View style={{ height: 1, backgroundColor: cor.linha, marginVertical: 10 }} />
             <Linha t="Subtotal" v={brl(c.subtotalCents)} />

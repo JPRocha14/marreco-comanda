@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import { Prisma } from '../generated/prisma/client';
 import { erro } from '../common/erro';
-import { BLOQUEIO_MINUTOS, MAX_TENTATIVAS, calcularConta, limiteDaLeva, statusGeral, validarPedido, type ItemCatalogo, type ItemSolicitado } from '../domain/regras';
+import { ITENS_POR_PESSOA_NA_LEVA, BLOQUEIO_MINUTOS, MAX_TENTATIVAS, calcularConta, limiteDaLeva, statusGeral, validarPedido, type ItemCatalogo, type ItemSolicitado } from '../domain/regras';
 import { EventosService } from '../eventos/eventos.service';
 import { PrismaService } from '../prisma/prisma.service';
 import menu from '../demo/menu.json';
@@ -23,6 +23,14 @@ export class ComandaService {
     private readonly prisma: PrismaService,
     private readonly eventos: EventosService,
   ) {}
+
+  /** Rodízio de cada pessoa da comanda (null = não consome rodízio). Comandas antigas sem a lista usam o perfil único. */
+  async pessoasDaComanda(db: Tx | PrismaService, comandaId: string) {
+    const lista = await db.comandaPessoa.findMany({ where: { comandaId }, orderBy: { ordem: 'asc' }, include: { perfil: true } });
+    if (lista.length > 0) return lista.map((p) => ({ perfilId: p.perfilId, perfil: p.perfil }));
+    const c = await db.comanda.findUniqueOrThrow({ where: { id: comandaId }, include: { perfil: true } });
+    return Array.from({ length: Math.max(1, c.pessoas) }, () => ({ perfilId: c.perfilId, perfil: c.perfil }));
+  }
 
   /** QR escaneado: só confirma que o QR existe e registra o evento. Não revela dados da comanda. */
   async abrirQr(qrToken: string) {
@@ -75,7 +83,9 @@ export class ComandaService {
   }
 
   async cardapio(comandaId: string) {
-    const comanda = await this.prisma.comanda.findUniqueOrThrow({ where: { id: comandaId }, include: { perfil: true } });
+    const pessoas = await this.pessoasDaComanda(this.prisma, comandaId);
+    const rodizios = pessoas.filter((p) => p.perfil).map((p) => p.perfil!);
+    const ids = rodizios.map((r) => r.id);
     const itens = await this.prisma.item.findMany({ orderBy: [{ ordemCategoria: 'asc' }, { ordem: 'asc' }] });
 
     const visiveis = itens
@@ -85,8 +95,8 @@ export class ComandaService {
         descricao: i.descricao,
         categoria: i.categoria,
         precoCents: i.precoCents,
-        incluso: i.perfisIncluso.includes(comanda.perfilId),
-        maxPorPessoaRodizio: i.perfisIncluso.includes(comanda.perfilId) ? i.maxPorPessoaRodizio : null,
+        incluso: ids.some((p) => i.perfisIncluso.includes(p)),
+        maxPorPessoaRodizio: ids.some((p) => i.perfisIncluso.includes(p)) ? i.maxPorPessoaRodizio : null,
         foto: FOTOS.get(i.id) ?? null,
       }))
       // item sem preço só aparece para quem tem o rodízio que o inclui
@@ -100,7 +110,7 @@ export class ComandaService {
     })).filter((c) => c.itens.length > 0);
 
     // Aba do rodízio: só o que está incluso no perfil deste cliente, separado por tipo.
-    const fritas = comanda.perfilId === 'mini-fritas';
+    const fritas = ids.length > 0 && ids.every((p) => p === 'mini-fritas');
     const titulo = (cat: string) =>
       cat === 'Mini-Burgers' ? 'Mini-Burgers' : cat === 'Entradinhas' ? (fritas ? 'Fritas inclusas' : 'Entradinhas inclusas') : cat === 'Pastéis' ? 'Pastéis inclusos' : `${cat} inclusos`;
     const secoes = categorias
@@ -108,7 +118,14 @@ export class ComandaService {
       .filter((sec) => sec.itens.length > 0);
 
     return {
-      rodizio: { perfilId: comanda.perfil.id, nome: comanda.perfil.nome, precoCents: comanda.perfil.precoCents, imagem: RODIZIO_IMAGEM, secoes },
+      rodizio: {
+        perfilId: ids[0] ?? null,
+        nome: [...new Set(rodizios.map((r) => r.nome))].join(' + ') || 'Sem rodízio',
+        precoCents: rodizios[0]?.precoCents ?? 0,
+        varios: new Set(rodizios.map((r) => r.id)).size > 1,
+        imagem: RODIZIO_IMAGEM,
+        secoes,
+      },
       categorias,
     };
   }
@@ -125,20 +142,23 @@ export class ComandaService {
   }
 
   async estado(comandaId: string) {
-    const comanda = await this.prisma.comanda.findUniqueOrThrow({ where: { id: comandaId }, include: { perfil: true } });
+    const comanda = await this.prisma.comanda.findUniqueOrThrow({ where: { id: comandaId } });
+    const pessoasLista = await this.pessoasDaComanda(this.prisma, comandaId);
+    const rodizios = pessoasLista.filter((p) => p.perfil);
     const pedidos = await this.prisma.pedido.findMany({
       where: { comandaId },
       orderBy: { numero: 'desc' },
       include: { itens: true, tickets: true },
     });
     const { novos, confirmados, emPreparo } = await this.vagasOcupadas(this.prisma, comandaId);
-    const limite = limiteDaLeva(comanda.pessoas);
+    const limite = rodizios.length * ITENS_POR_PESSOA_NA_LEVA; // só quem consome rodízio tem vagas
     return {
       numero: comanda.numero ?? NUMERO_COMANDA_DEMO,
       mesa: comanda.mesa,
       cliente: comanda.clienteNome,
-      perfil: { id: comanda.perfil.id, nome: comanda.perfil.nome },
-      pessoas: comanda.pessoas,
+      perfil: rodizios[0]?.perfil ? { id: rodizios[0].perfil.id, nome: rodizios[0].perfil.nome } : null,
+      pessoas: pessoasLista.length,
+      rodizioPessoas: rodizios.length,
       leva: { limite, emPreparo, novos, confirmados, disponiveis: Math.max(0, limite - emPreparo) },
       pedidos: pedidos.map((p) => ({
         id: p.id,
@@ -153,7 +173,8 @@ export class ComandaService {
   }
 
   async conta(comandaId: string, registrarEvento = false) {
-    const comanda = await this.prisma.comanda.findUniqueOrThrow({ where: { id: comandaId }, include: { perfil: true } });
+    const comanda = await this.prisma.comanda.findUniqueOrThrow({ where: { id: comandaId } });
+    const pessoasLista = await this.pessoasDaComanda(this.prisma, comandaId);
     const itens = await this.prisma.pedidoItem.findMany({ where: { pedido: { comandaId }, ticket: { status: { not: 'CANCELADO' } } }, orderBy: { pedido: { numero: 'asc' } } });
     // agrupa por item + condição para a conta ficar enxuta
     const mapa = new Map<string, { nome: string; qtd: number; precoUnitCents: number; incluso: boolean }>();
@@ -165,7 +186,7 @@ export class ComandaService {
       if (atual) atual.qtd += q;
       else mapa.set(k, { nome: i.nome, qtd: q, precoUnitCents: i.precoUnitCents, incluso: i.incluso });
     }
-    const conta = calcularConta(comanda.perfil, comanda.pessoas, [...mapa.values()], comanda.taxaServicoPct);
+    const conta = calcularConta(pessoasLista.filter((x) => x.perfil).map((x) => x.perfil!), pessoasLista.length, [...mapa.values()], comanda.taxaServicoPct);
     if (registrarEvento) {
       await this.eventos.registrar({ tipo: 'conta_consultada', comandaId, mesa: comanda.mesa, tela: 'cliente', dados: { totalCents: conta.totalCents } });
     }
@@ -197,8 +218,7 @@ export class ComandaService {
       const jaPedidoRodizio = Object.fromEntries(anteriores.map((a) => [a.itemId, (a._sum.qtd ?? 0) - (a._sum.qtdCancelada ?? 0)]));
 
       const r = validarPedido(solicitados, catalogo, {
-        perfilId: comanda.perfilId,
-        pessoas: comanda.pessoas,
+        perfis: (await this.pessoasDaComanda(tx, comandaId)).flatMap((x) => (x.perfilId ? [x.perfilId] : [])),
         emPreparo: (await this.vagasOcupadas(tx, comandaId)).emPreparo,
         jaPedidoRodizio,
       });

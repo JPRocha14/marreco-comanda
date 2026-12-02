@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { celularValido, mascaraCelular, soLetras, soNumeros } from '../src/mascaras';
+import { QrScanner } from '../src/QrScanner';
 import { Confirmacao } from '../src/Confirmacao';
 import { brl } from '../src/format';
 import { useAtualizando } from '../src/api';
-import { ComandaDetalhada, FormaPagamento, MarrecoErro, Perfil, pos, Cardapio, ItemCardapio } from '../src/pos';
+import { ComandaDetalhada, FormaPagamento, MarrecoErro, Perfil, Pessoa, pos, Cardapio, ItemCardapio } from '../src/pos';
 import { useTema } from '../src/tema';
 import { cor, raio, sombra } from '../src/theme';
 import { Text } from '../src/ui';
@@ -36,11 +38,11 @@ export default function Maquineta() {
   );
 }
 
-function Campo({ rotulo, valor, onChange, teclado, dica }: { rotulo: string; valor: string; onChange: (v: string) => void; teclado?: 'numeric' | 'phone-pad'; dica?: string }) {
+function Campo({ rotulo, valor, onChange, teclado, dica, max }: { rotulo: string; valor: string; onChange: (v: string) => void; teclado?: 'numeric' | 'phone-pad'; dica?: string; max?: number }) {
   return (
     <View style={{ gap: 4 }}>
       <Text style={{ fontWeight: '700', color: cor.tinta, fontSize: 13 }}>{rotulo}</Text>
-      <TextInput value={valor} onChangeText={onChange} keyboardType={teclado} placeholder={dica} placeholderTextColor={cor.suave}
+      <TextInput value={valor} onChangeText={onChange} keyboardType={teclado} inputMode={teclado === 'numeric' ? 'numeric' : teclado === 'phone-pad' ? 'tel' : undefined} maxLength={max} placeholder={dica} placeholderTextColor={cor.suave}
         style={{ backgroundColor: cor.cartao, borderWidth: 1, borderColor: cor.linha, borderRadius: 12, padding: 12, fontSize: 16, color: cor.tinta }} />
     </View>
   );
@@ -65,29 +67,81 @@ function Msg({ t }: { t: string | null }) {
   return t ? <View style={{ backgroundColor: cor.erroFundo, padding: 10, borderRadius: 10 }}><Text style={{ color: cor.erro, fontWeight: '700' }}>{t}</Text></View> : null;
 }
 
+function Chave({ ligado, onChange }: { ligado: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <Pressable onPress={() => onChange(!ligado)} accessibilityRole="switch" accessibilityState={{ checked: ligado }} style={{ width: 48, height: 28, borderRadius: 14, backgroundColor: ligado ? cor.primaria : cor.linha, padding: 3, justifyContent: 'center' }}>
+      <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: '#fff', alignSelf: ligado ? 'flex-end' : 'flex-start' }} />
+    </Pressable>
+  );
+}
+
+/** Estado do editor: perfilId '' = rodízio ligado mas ainda sem tipo escolhido; null = não consome rodízio. */
+export type PessoaEdit = { perfilId: string | null };
+const completo = (l: PessoaEdit[]) => l.every((p) => p.perfilId !== '');
+
+function Rodizio({ rotulo, p, perfis, onChange }: { rotulo: string; p: PessoaEdit; perfis: Perfil[]; onChange: (p: PessoaEdit) => void }) {
+  const ligado = p.perfilId !== null;
+  return (
+    <View style={{ gap: 8, padding: 12, borderRadius: 12, backgroundColor: cor.cartao, borderWidth: 1, borderColor: cor.linha }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+        <Text style={{ flex: 1, fontWeight: '700', color: cor.tinta }}>{rotulo}</Text>
+        <Chave ligado={ligado} onChange={(v) => onChange({ perfilId: v ? '' : null })} />
+      </View>
+      {!ligado ? <Text style={{ color: cor.suave, fontSize: 12 }}>Não consome rodízio (paga só o que pedir).</Text> : perfis.map((x) => (
+        <Pressable key={x.id} onPress={() => onChange({ perfilId: x.id })} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8, padding: 10, borderRadius: 10, borderWidth: 2, borderColor: p.perfilId === x.id ? cor.primariaTexto : cor.linha }}>
+          <Text style={{ flex: 1, color: cor.tinta, fontWeight: '700' }}>{x.nome}</Text>
+          <Text style={{ color: cor.tinta, fontWeight: '900' }}>{brl(x.precoCents)}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+/** Titular, quantidade de pessoas e o tipo (rodízio ou não) de cada uma. */
+function PessoasEditor({ perfis, valor, onChange }: { perfis: Perfil[]; valor: PessoaEdit[]; onChange: (l: PessoaEdit[]) => void }) {
+  const mudarQtd = (n: number) => onChange(n > valor.length ? [...valor, ...Array.from({ length: n - valor.length }, () => ({ perfilId: null }))] : valor.slice(0, n));
+  const set = (i: number, p: PessoaEdit) => onChange(valor.map((x, k) => (k === i ? p : x)));
+  return (
+    <>
+      <Rodizio rotulo="Este cliente é de rodízio?" p={valor[0]} perfis={perfis} onChange={(p) => set(0, p)} />
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontWeight: '700', color: cor.tinta }}>Pessoas nesta comanda</Text>
+          <Text style={{ color: cor.suave, fontSize: 12 }}>Quem divide esta comanda. Quem quiser comanda própria: cadastre à parte.</Text>
+        </View>
+        <Passo valor={valor.length} onChange={mudarQtd} />
+      </View>
+      {valor.slice(1).map((p, i) => <Rodizio key={i} rotulo={`Pessoa ${i + 2}: é de rodízio?`} p={p} perfis={perfis} onChange={(x) => set(i + 1, x)} />)}
+    </>
+  );
+}
+
 /* ───────────── 1. ler o cartão ───────────── */
 function Inicio({ ir }: { ir: (t: Tela) => void }) {
   const [codigo, setCodigo] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
   const [buscando, setBuscando] = useState(false);
-  async function buscar() {
+  const [lendo, setLendo] = useState(false);
+  async function buscar(valor: string) {
     setBuscando(true); setMsg(null);
     try {
-      const c = await pos.buscarComanda(codigo);
-      ir(c.quitada ? { nome: 'cadastro', codigo, aviso: `A comanda ${c.numero} já foi paga. Cadastre o novo cliente para liberar o cartão.` } : { nome: 'comanda', id: c.id });
+      const c = await pos.buscarComanda(valor);
+      ir(c.quitada ? { nome: 'cadastro', codigo: String(c.numero), aviso: `A comanda ${c.numero} já foi paga. Cadastre o novo cliente para liberar o cartão.` } : { nome: 'comanda', id: c.id });
     } catch (e) {
-      if (e instanceof MarrecoErro && e.codigo === 'COMANDA_NAO_CADASTRADA') ir({ nome: 'cadastro', codigo: String(e.detalhes?.numero ?? codigo) });
+      if (e instanceof MarrecoErro && e.codigo === 'COMANDA_NAO_CADASTRADA') ir({ nome: 'cadastro', codigo: String(e.detalhes?.numero ?? valor) });
       else setMsg((e as Error).message);
     } finally { setBuscando(false); }
   }
   return (
     <>
       <Text style={{ fontSize: 20, fontWeight: '900', color: cor.tinta }}>Ler comanda</Text>
-      <Text style={{ color: cor.suave }}>Escaneie o QR do cartão (aqui simulado: cole o link do QR) ou digite o número da comanda.</Text>
-      <Campo rotulo="Número da comanda ou QR" valor={codigo} onChange={setCodigo} dica="Ex.: 12 ou 173" />
+      <Botao t="Escanear QR Code" onPress={() => setLendo(true)} />
+      <Text style={{ color: cor.suave, textAlign: 'center' }}>ou digite o número da comanda</Text>
+      <Campo rotulo="Número da comanda" valor={codigo} onChange={(v) => setCodigo(soNumeros(v, 6))} teclado="numeric" dica="Ex.: 12" max={6} />
       <Msg t={msg} />
-      <Botao t={buscando ? 'Buscando…' : 'Buscar comanda'} onPress={buscar} desligado={!codigo.trim() || buscando} />
+      <Botao t={buscando ? 'Buscando…' : 'Buscar comanda'} leve onPress={() => buscar(codigo)} desligado={!codigo.trim() || buscando} />
       <Text style={{ color: cor.suave, fontSize: 12 }}>Para ver uma comanda já com pedidos, use 173 (a da demonstração).</Text>
+      <QrScanner aberto={lendo} aoFechar={() => setLendo(false)} aoLer={(txt) => { setLendo(false); buscar(txt); }} />
     </>
   );
 }
@@ -99,49 +153,39 @@ function Cadastro({ tela, ir }: { tela: Extract<Tela, { nome: 'cadastro' }>; ir:
   const [nome, setNome] = useState('');
   const [tel, setTel] = useState('');
   const [mesa, setMesa] = useState(tela.mesa ? String(tela.mesa) : '');
-  const [perfil, setPerfil] = useState('');
-  const [pessoas, setPessoas] = useState(1);
+  const [pessoas, setPessoas] = useState<PessoaEdit[]>([{ perfilId: null }]);
   const [msg, setMsg] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(tela.aviso ?? null);
   const [salvando, setSalvando] = useState(false);
+  const [lendo, setLendo] = useState(false);
   useEffect(() => { pos.perfis().then(setPerfis).catch((e) => setMsg(e.message)); }, []);
 
   async function salvar(outra: boolean) {
     setSalvando(true); setMsg(null);
     try {
-      const c = await pos.cadastrarCliente({ codigo, nome, telefone: tel, mesa: Number(mesa), perfilId: perfil, pessoas });
+      const c = await pos.cadastrarCliente({ codigo, nome, telefone: tel, mesa: Number(mesa), pessoas: pessoas as Pessoa[] });
       if (outra) {
         setOk(`Comanda ${c.numero} cadastrada para ${c.cliente}. Cadastre a próxima pessoa (comanda individual) na mesma mesa.`);
-        setCodigo(''); setNome(''); setTel(''); setPessoas(1);
+        setCodigo(''); setNome(''); setTel(''); setPessoas([{ perfilId: null }]);
       } else ir({ nome: 'comanda', id: c.id });
     } catch (e) { setMsg((e as Error).message); } finally { setSalvando(false); }
   }
-  const pronto = codigo.trim() && nome.trim() && tel.trim() && mesa.trim() && perfil;
+  const pronto = codigo.trim() && nome.trim().length >= 2 && celularValido(tel) && mesa.trim() && completo(pessoas);
   return (
     <>
       <Text style={{ fontSize: 20, fontWeight: '900', color: cor.tinta }}>Cadastrar cliente</Text>
       {ok ? <View style={{ backgroundColor: cor.okFundo, padding: 10, borderRadius: 10 }}><Text style={{ color: cor.ok, fontWeight: '700' }}>{ok}</Text></View> : null}
-      <Campo rotulo="Número da comanda (ou QR)" valor={codigo} onChange={setCodigo} dica="Ex.: 12" />
-      <Campo rotulo="Nome do cliente" valor={nome} onChange={setNome} />
-      <Campo rotulo="Celular (com DDD)" valor={tel} onChange={setTel} teclado="phone-pad" dica="71 99999-1234" />
-      <Campo rotulo="Mesa" valor={mesa} onChange={setMesa} teclado="numeric" />
-      <Text style={{ fontWeight: '700', color: cor.tinta, fontSize: 13 }}>Tipo de rodízio</Text>
-      {perfis.map((p) => (
-        <Pressable key={p.id} onPress={() => setPerfil(p.id)} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8, padding: 12, borderRadius: 12, borderWidth: 2, borderColor: perfil === p.id ? cor.primariaTexto : cor.linha, backgroundColor: cor.cartao }}>
-          <Text style={{ flex: 1, color: cor.tinta, fontWeight: '700' }}>{p.nome}</Text>
-          <Text style={{ color: cor.tinta, fontWeight: '900' }}>{brl(p.precoCents)}</Text>
-        </Pressable>
-      ))}
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontWeight: '700', color: cor.tinta }}>Pessoas nesta comanda</Text>
-          <Text style={{ color: cor.suave, fontSize: 12 }}>Quem vem junto e divide a comanda. Cada um com comanda própria: use “cadastrar outra pessoa”.</Text>
-        </View>
-        <Passo valor={pessoas} onChange={setPessoas} />
-      </View>
+      <Campo rotulo="Número da comanda" valor={codigo} onChange={(v) => setCodigo(soNumeros(v, 6))} teclado="numeric" dica="Ex.: 12" max={6} />
+      <Botao t="Escanear QR Code do cartão" leve onPress={() => setLendo(true)} />
+      <Campo rotulo="Nome do cliente" valor={nome} onChange={(v) => setNome(soLetras(v))} max={60} />
+      <Campo rotulo="Celular" valor={tel} onChange={(v) => setTel(mascaraCelular(v))} teclado="phone-pad" dica="(71) 99999-1234" max={15} />
+      {tel && !celularValido(tel) ? <Text style={{ color: cor.erro, fontSize: 12 }}>Celular com DDD e 9 dígitos: (71) 99999-1234.</Text> : null}
+      <Campo rotulo="Mesa" valor={mesa} onChange={(v) => setMesa(soNumeros(v, 3))} teclado="numeric" max={3} />
+      <PessoasEditor perfis={perfis} valor={pessoas} onChange={setPessoas} />
       <Msg t={msg} />
       <Botao t={salvando ? 'Salvando…' : 'Cadastrar e abrir comanda'} onPress={() => salvar(false)} desligado={!pronto || salvando} />
       <Botao t="Cadastrar e adicionar outra pessoa (comanda individual)" leve onPress={() => salvar(true)} desligado={!pronto || salvando} />
+      <QrScanner aberto={lendo} aoFechar={() => setLendo(false)} aoLer={(txt) => { setLendo(false); setCodigo(soNumeros(txt.split(/[/?#]/).filter(Boolean).pop()?.replace(/^c-/, '') ?? '', 6)); }} />
     </>
   );
 }
@@ -151,7 +195,7 @@ function ComandaTela({ id }: { id: string }) {
   const { dados: c, erro, recarregar } = useAtualizando(() => pos.comanda(id), 3000);
   const [aba, setAba] = useState<'pedidos' | 'lancar' | 'conta'>('pedidos');
   if (!c) return <Text style={{ color: cor.suave }}>{erro ? erro.message : 'Carregando…'}</Text>;
-  async function pessoas(n: number) { try { await pos.definirPessoas(id, n); } catch { /* mostra no próximo ciclo */ } recarregar(); }
+  const [editando, setEditando] = useState(false);
   return (
     <>
       <View style={{ backgroundColor: cor.cartao, borderRadius: raio, padding: 14, gap: 6, ...sombra }}>
@@ -159,11 +203,9 @@ function ComandaTela({ id }: { id: string }) {
           <Text style={{ fontSize: 18, fontWeight: '900', color: cor.tinta }}>{c.cliente} · Comanda {c.numero}</Text>
           <Text style={{ color: cor.suave }}>Mesa {c.mesa}</Text>
         </View>
-        <Text style={{ color: cor.suave }}>{c.perfil.nome}</Text>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text style={{ color: cor.tinta, fontWeight: '700' }}>Pessoas na comanda</Text>
-          <Passo valor={c.pessoas} onChange={pessoas} />
-        </View>
+        <Text style={{ color: cor.suave }}>{c.pessoas === 1 ? '1 pessoa' : `${c.pessoas} pessoas`}</Text>
+        {c.pessoasLista.map((p, i) => <Text key={i} style={{ color: cor.tinta, fontSize: 13 }}>{i === 0 ? 'Titular' : `Pessoa ${i + 1}`}: {p.perfilNome ?? 'sem rodízio'}</Text>)}
+        <Pressable onPress={() => setEditando(true)}><Text style={{ color: cor.primariaTexto, fontWeight: '800', fontSize: 13, paddingVertical: 4 }}>Alterar pessoas e tipo de rodízio</Text></Pressable>
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {(['pedidos', 'lancar', 'conta'] as const).map((a) => (
@@ -172,6 +214,7 @@ function ComandaTela({ id }: { id: string }) {
           </Pressable>
         ))}
       </View>
+      {editando ? <EditarPessoas c={c} fechar={() => { setEditando(false); recarregar(); }} /> : null}
       {aba === 'pedidos' ? <Pedidos c={c} /> : null}
       {aba === 'lancar' ? <Lancar c={c} depois={() => { recarregar(); setAba('pedidos'); }} /> : null}
       {aba === 'conta' ? <ContaAba c={c} recarregar={recarregar} /> : null}
@@ -268,7 +311,7 @@ function ContaAba({ c, recarregar }: { c: ComandaDetalhada; recarregar: () => vo
   return (
     <>
       <View style={{ backgroundColor: cor.cartao, borderRadius: raio, padding: 16, ...sombra, gap: 2 }}>
-        <Linha t={`${k.rodizioNome}${k.pessoas > 1 ? ` × ${k.pessoas}` : ''}`} v={brl(k.baseCents)} />
+        {k.rodizios.length === 0 ? <Linha t="Sem rodízio" v={brl(0)} /> : k.rodizios.map((r) => <Linha key={r.nome} t={`${r.qtd > 1 ? `${r.qtd}× ` : ''}${r.nome}`} v={brl(r.precoCents * r.qtd)} />)}
         {k.linhas.filter((l) => !l.incluso).map((l, i) => <Linha key={i} t={`${l.qtd}× ${l.nome}`} v={brl(l.valorCents)} />)}
         <View style={{ height: 1, backgroundColor: cor.linha, marginVertical: 8 }} />
         <Linha t="Subtotal" v={brl(k.subtotalCents)} />
@@ -293,26 +336,27 @@ function Linha({ t, v, forte }: { t: string; v: string; forte?: boolean }) {
 function Pagar({ c, fechar }: { c: ComandaDetalhada; fechar: () => void }) {
   const k = c.conta;
   const [forma, setForma] = useState<FormaPagamento | null>(null);
-  const [modo, setModo] = useState<'total' | 'partes' | 'itens'>('total');
+  const [modo, setModo] = useState<'total' | 'partes' | 'valor' | 'itens'>('total');
+  const [valorEsc, setValorEsc] = useState(0);
   const [partes, setPartes] = useState(2);
   const linhas = useMemo(() => [
-    { nome: k.rodizioNome, max: k.pessoas, unit: c.perfil.precoCents },
+    ...k.rodizios.map((r) => ({ nome: r.nome, max: r.qtd, unit: r.precoCents })),
     ...k.linhas.filter((l) => !l.incluso && l.qtd > 0).map((l) => ({ nome: l.nome, max: l.qtd, unit: Math.round(l.valorCents / l.qtd) })),
-  ], [k, c.perfil.precoCents]);
+  ], [k]);
   const [sel, setSel] = useState<Record<string, number>>({});
   const [msg, setMsg] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const itens = linhas.filter((l) => (sel[l.nome] ?? 0) > 0).map((l) => ({ nome: l.nome, qtd: sel[l.nome], precoUnitCents: l.unit }));
   const sub = itens.reduce((s, i) => s + i.precoUnitCents * i.qtd, 0);
-  const valor = modo === 'total' ? k.saldoCents : modo === 'partes' ? Math.min(k.saldoCents, Math.round(k.totalCents / partes)) : Math.min(k.saldoCents, sub + Math.round((sub * k.taxaPct) / 100));
+  const valor = modo === 'total' ? k.saldoCents : modo === 'partes' ? Math.min(k.saldoCents, Math.round(k.totalCents / partes)) : modo === 'valor' ? valorEsc : Math.min(k.saldoCents, sub + Math.round((sub * k.taxaPct) / 100));
   const confirmar = useCallback(async () => {
     if (!forma) return;
     setEnviando(true); setMsg(null);
     try {
-      await pos.pagar(c.id, modo === 'total' ? { forma, modo } : modo === 'partes' ? { forma, modo, partes } : { forma, modo, itens });
+      await pos.pagar(c.id, modo === 'total' ? { forma, modo } : modo === 'partes' ? { forma, modo, partes } : modo === 'valor' ? { forma, modo, valorCents: valorEsc } : { forma, modo, itens });
       fechar();
     } catch (e) { setMsg((e as Error).message); } finally { setEnviando(false); }
-  }, [forma, modo, partes, itens, c.id, fechar]);
+  }, [forma, modo, partes, valorEsc, itens, c.id, fechar]);
   const chip = (ativo: boolean, t: string, on: () => void) => (
     <Pressable onPress={on} style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 18, backgroundColor: ativo ? cor.primaria : cor.cartao, borderWidth: 1, borderColor: ativo ? cor.primaria : cor.linha }}>
       <Text style={{ fontWeight: '800', color: ativo ? '#fff' : cor.tinta }}>{t}</Text>
@@ -330,9 +374,19 @@ function Pagar({ c, fechar }: { c: ComandaDetalhada; fechar: () => void }) {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {chip(modo === 'total', 'Conta toda', () => setModo('total'))}
               {chip(modo === 'partes', 'Partes iguais', () => setModo('partes'))}
+              {chip(modo === 'valor', 'Escolher valor', () => setModo('valor'))}
               {chip(modo === 'itens', 'Por itens', () => setModo('itens'))}
             </View>
             {modo === 'partes' ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Text style={{ color: cor.tinta }}>Dividir em quantas partes?</Text><Passo valor={partes} min={2} onChange={setPartes} /></View> : null}
+            {modo === 'valor' ? (
+              <View style={{ gap: 4 }}>
+                <Text style={{ fontWeight: '700', color: cor.tinta, fontSize: 13 }}>Valor a pagar agora (falta {brl(k.saldoCents)})</Text>
+                <TextInput value={valorEsc ? brl(valorEsc) : ''} placeholder="R$ 0,00" placeholderTextColor={cor.suave} keyboardType="numeric" inputMode="numeric"
+                  onChangeText={(v) => setValorEsc(Math.min(k.saldoCents, Number(soNumeros(v, 9) || 0)))}
+                  style={{ backgroundColor: cor.cartao, borderWidth: 1, borderColor: cor.linha, borderRadius: 12, padding: 12, fontSize: 18, color: cor.tinta }} />
+                <Text style={{ color: cor.suave, fontSize: 12 }}>O restante fica na comanda para outra pessoa ou outra forma de pagamento.</Text>
+              </View>
+            ) : null}
             {modo === 'itens' ? linhas.map((l) => (
               <View key={l.nome} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Text style={{ flex: 1, color: cor.tinta }}>{l.nome} · {brl(l.unit)}</Text>
@@ -345,6 +399,31 @@ function Pagar({ c, fechar }: { c: ComandaDetalhada; fechar: () => void }) {
             </View>
             <Msg t={msg} />
             <Botao t={enviando ? 'Registrando…' : `Confirmar ${brl(valor)}`} onPress={confirmar} desligado={!forma || valor <= 0 || enviando} />
+            <Botao t="Cancelar" leve onPress={fechar} />
+          </ScrollView>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+function EditarPessoas({ c, fechar }: { c: ComandaDetalhada; fechar: () => void }) {
+  const [perfis, setPerfis] = useState<Perfil[]>([]);
+  const [lista, setLista] = useState<PessoaEdit[]>(c.pessoasLista.map((p) => ({ perfilId: p.perfilId })));
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => { pos.perfis().then(setPerfis).catch((e) => setMsg(e.message)); }, []);
+  async function salvar() {
+    try { await pos.definirPessoas(c.id, lista as Pessoa[]); fechar(); } catch (e) { setMsg((e as Error).message); }
+  }
+  return (
+    <Modal transparent animationType="fade" onRequestClose={fechar}>
+      <Pressable onPress={fechar} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.3)', justifyContent: 'center', padding: 16 }}>
+        <Pressable onPress={() => {}} style={{ backgroundColor: cor.fundo, borderRadius: raio, padding: 16, maxHeight: '92%', maxWidth: 520, width: '100%', alignSelf: 'center', ...sombra }}>
+          <ScrollView contentContainerStyle={{ gap: 12 }}>
+            <Text style={{ fontSize: 18, fontWeight: '900', color: cor.tinta }}>Pessoas e tipo de rodízio</Text>
+            <PessoasEditor perfis={perfis} valor={lista} onChange={setLista} />
+            <Msg t={msg} />
+            <Botao t="Salvar" onPress={salvar} desligado={!completo(lista)} />
             <Botao t="Cancelar" leve onPress={fechar} />
           </ScrollView>
         </Pressable>

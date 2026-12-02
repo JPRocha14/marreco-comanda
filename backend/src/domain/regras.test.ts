@@ -11,7 +11,7 @@ const cat = new Map<string, ItemCatalogo>(
     { id: 'pepsi', nome: 'Pepsi Lata', precoCents: 990, perfisIncluso: [], maxPorPessoaRodizio: null },
   ].map((i) => [i.id, i]),
 );
-const base = { perfilId: ENT, pessoas: 1, emPreparo: 0, jaPedidoRodizio: {} as Record<string, number> };
+const base = { perfis: [ENT], emPreparo: 0, jaPedidoRodizio: {} as Record<string, number> };
 
 describe('validarPedido', () => {
   it('aceita 4 itens do rodízio com repetição', () => {
@@ -28,7 +28,7 @@ describe('validarPedido', () => {
   });
   it('limite sobe com o número de pessoas (N×4)', () => {
     expect(limiteDaLeva(2)).toBe(8);
-    expect(validarPedido([{ itemId: 'lord', qtd: 8 }], cat, { ...base, pessoas: 2 }).ok).toBe(true);
+    expect(validarPedido([{ itemId: 'lord', qtd: 8 }], cat, { ...base, perfis: [ENT, ENT] }).ok).toBe(true);
   });
   it('permite pedir aos poucos: 1 item agora, mais 3 depois, até fechar 4 em preparo', () => {
     expect(validarPedido([{ itemId: 'lord', qtd: 1 }], cat, { ...base, emPreparo: 0 }).ok).toBe(true);
@@ -53,7 +53,7 @@ describe('validarPedido', () => {
   });
   it('item exclusivo do rodízio não vale para outro perfil', () => {
     expect(validarPedido([{ itemId: 'nutella', qtd: 1 }], cat, base).ok).toBe(true);
-    expect(validarPedido([{ itemId: 'nutella', qtd: 1 }], cat, { ...base, perfilId: 'mini-fritas' })).toMatchObject({
+    expect(validarPedido([{ itemId: 'nutella', qtd: 1 }], cat, { ...base, perfis: ['mini-fritas'] })).toMatchObject({
       ok: false,
       codigo: 'ITEM_INDISPONIVEL',
     });
@@ -68,12 +68,12 @@ describe('validarPedido', () => {
 describe('calcularConta', () => {
   const perfil = { nome: 'Rodízio Mini Burger + Entradinhas', precoCents: 8290 };
   it('conta inicial: R$ 82,90 + 10% = R$ 91,19', () => {
-    const c = calcularConta(perfil, 1, [], 10);
+    const c = calcularConta([perfil], 1, [], 10);
     expect(c.taxaCents).toBe(829);
     expect(c.totalCents).toBe(9119);
   });
   it('com Pepsi: 82,90 + 9,90 + 10% = R$ 102,08', () => {
-    const c = calcularConta(perfil, 1, [{ nome: 'Pepsi Lata', qtd: 1, precoUnitCents: 990, incluso: false }, { nome: 'Lord', qtd: 4, precoUnitCents: 0, incluso: true }], 10);
+    const c = calcularConta([perfil], 1, [{ nome: 'Pepsi Lata', qtd: 1, precoUnitCents: 990, incluso: false }, { nome: 'Lord', qtd: 4, precoUnitCents: 0, incluso: true }], 10);
     expect(c.extrasCents).toBe(990);
     expect(c.taxaCents).toBe(928);
     expect(c.totalCents).toBe(10208);
@@ -98,5 +98,20 @@ describe('pagamento', () => {
   it('itens escolhidos levam o serviço', () => {
     expect(valorDosItens([{ precoUnitCents: 1000, qtd: 2 }], 10)).toBe(2200);
     expect(valorDosItens([{ precoUnitCents: 1000, qtd: 2 }], 0)).toBe(2000);
+  });
+});
+
+describe('rodízio misto na mesma comanda', () => {
+  const fritas = { nome: 'Rodízio Mini Burger + Fritas', precoCents: 7290 };
+  const ent = { nome: 'Rodízio Mini Burger + Entradinhas', precoCents: 8290 };
+  it('cada pessoa paga o rodízio que escolheu; quem não consome rodízio não paga base', () => {
+    const c = calcularConta([ent, fritas], 3, [], 0);
+    expect(c.baseCents).toBe(15580);
+    expect(c.rodizios).toHaveLength(2);
+    expect(calcularConta([], 2, [], 10).baseCents).toBe(0);
+  });
+  it('sem ninguém no rodízio, item do rodízio não passa; o limite é por pessoa de rodízio', () => {
+    expect(validarPedido([{ itemId: 'lord', qtd: 1 }], cat, { ...base, perfis: [] })).toMatchObject({ ok: true, rodizioQtd: 0 });
+    expect(validarPedido([{ itemId: 'lord', qtd: 9 }], cat, { ...base, perfis: [ENT, ENT] })).toMatchObject({ ok: false, codigo: 'LEVA_CHEIA' });
   });
 });

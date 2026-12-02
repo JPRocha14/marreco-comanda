@@ -8,12 +8,17 @@ import { PrismaService } from '../prisma/prisma.service';
 type Forma = 'CREDITO' | 'DEBITO' | 'PIX' | 'DINHEIRO';
 const FORMAS: Forma[] = ['CREDITO', 'DEBITO', 'PIX', 'DINHEIRO'];
 
+/** Uma pessoa da comanda: perfilId vazio = não consome rodízio. */
+export interface PessoaCadastro { perfilId: string | null }
 export interface Cadastro {
-  codigo: string; nome: string; telefone: string; mesa: number; perfilId: string; pessoas?: number;
+  codigo: string; nome: string; telefone: string; mesa: number;
+  /** a primeira pessoa é o titular (o cliente cadastrado) */
+  pessoas: PessoaCadastro[];
 }
 export type PedidoPagamento =
   | { forma: Forma; modo: 'total' }
   | { forma: Forma; modo: 'partes'; partes: number }
+  | { forma: Forma; modo: 'valor'; valorCents: number }
   | { forma: Forma; modo: 'itens'; itens: { nome: string; qtd: number; precoUnitCents: number }[] };
 
 /** Interpreta o que o atendente leu/digitou: número do cartão, "c-12" ou o link do QR (…/c/c-12). */
@@ -48,8 +53,9 @@ export class PosService {
   }
 
   private async resumo(id: string) {
-    const comanda = await this.prisma.comanda.findUniqueOrThrow({ where: { id }, include: { perfil: true } });
+    const comanda = await this.prisma.comanda.findUniqueOrThrow({ where: { id } });
     const conta = await this.comandas.conta(id);
+    const lista = await this.comandas.pessoasDaComanda(this.prisma, id);
     const qtdPedidos = await this.prisma.pedido.count({ where: { comandaId: id } });
     return {
       id: comanda.id,
@@ -59,13 +65,21 @@ export class PosService {
       cliente: comanda.clienteNome,
       telefoneFinal: comanda.telefoneFinal,
       telefone: comanda.telefone,
-      perfil: { id: comanda.perfil.id, nome: comanda.perfil.nome, precoCents: comanda.perfil.precoCents },
-      pessoas: comanda.pessoas,
+      pessoas: lista.length,
+      pessoasLista: lista.map((p) => ({ perfilId: p.perfilId, perfilNome: p.perfil?.nome ?? null, precoCents: p.perfil?.precoCents ?? 0 })),
       taxaPct: comanda.taxaServicoPct,
       qtdPedidos,
       conta,
       quitada: conta.pagamentos.length > 0 && conta.saldoCents === 0,
     };
+  }
+
+  private async validarPessoas(pessoas: unknown): Promise<PessoaCadastro[]> {
+    if (!Array.isArray(pessoas) || pessoas.length < 1 || pessoas.length > 30) throw erro(400, 'PESSOAS_INVALIDAS', 'Informe de 1 a 30 pessoas.');
+    const ids = [...new Set(pessoas.map((p) => (p && typeof p.perfilId === 'string' ? p.perfilId : null)).filter((x): x is string => !!x))];
+    const achados = await this.prisma.perfil.findMany({ where: { id: { in: ids } } });
+    if (achados.length !== ids.length) throw erro(400, 'PERFIL_INVALIDO', 'Escolha o tipo de rodízio.');
+    return pessoas.map((p) => ({ perfilId: p && typeof p.perfilId === 'string' ? p.perfilId : null }));
   }
 
   /** Leitura do cartão (QR ou número). Se não houver comanda ativa, devolve 404 com o número para abrir o cadastro. */
@@ -78,16 +92,14 @@ export class PosService {
   }
 
   async cadastrar(c: Cadastro) {
-    const nome = String(c?.nome ?? '').trim();
+    const nome = String(c?.nome ?? '').trim().replace(/\s+/g, ' ');
     const digitos = String(c?.telefone ?? '').replace(/\D/g, '');
-    const mesa = Math.floor(Number(c?.mesa));
-    const pessoas = Math.floor(Number(c?.pessoas ?? 1));
-    if (nome.length < 2) throw erro(400, 'NOME_INVALIDO', 'Informe o nome do cliente.');
-    if (digitos.length < 10) throw erro(400, 'TELEFONE_INVALIDO', 'Informe o celular com DDD.');
-    if (!Number.isFinite(mesa) || mesa < 1) throw erro(400, 'MESA_INVALIDA', 'Informe o número da mesa.');
-    if (!Number.isFinite(pessoas) || pessoas < 1 || pessoas > 30) throw erro(400, 'PESSOAS_INVALIDAS', 'Número de pessoas inválido.');
-    const perfil = await this.prisma.perfil.findUnique({ where: { id: String(c?.perfilId) } });
-    if (!perfil) throw erro(400, 'PERFIL_INVALIDO', 'Escolha o tipo de rodízio.');
+    const mesaTxt = String(c?.mesa ?? '').trim();
+    if (nome.length < 2 || !/^\p{L}[\p{L}'.\- ]*$/u.test(nome)) throw erro(400, 'NOME_INVALIDO', 'O nome deve ter só letras.');
+    if (!/^\d{2}9\d{8}$/.test(digitos)) throw erro(400, 'TELEFONE_INVALIDO', 'Informe o celular com DDD: (71) 99999-1234.');
+    if (!/^\d{1,3}$/.test(mesaTxt) || Number(mesaTxt) < 1) throw erro(400, 'MESA_INVALIDA', 'A mesa deve ser um número.');
+    const mesa = Number(mesaTxt);
+    const pessoas = await this.validarPessoas(c?.pessoas);
 
     const { numero, token } = lerCodigo(c?.codigo);
     if (numero === null) throw erro(400, 'CODIGO_INVALIDO', 'Informe o número do cartão (ou escaneie o QR dele).');
@@ -102,9 +114,13 @@ export class PosService {
         await tx.comanda.update({ where: { id: atual.id }, data: { encerradaEm: new Date(), qrToken: `${atual.qrToken}-enc-${atual.id.slice(0, 8)}` } });
       }
       const nova = await tx.comanda.create({
-        data: { numero, qrToken: token, mesa, clienteNome: nome, telefoneFinal: digitos.slice(-4), telefone: digitos, perfilId: perfil.id, pessoas },
+        data: {
+          numero, qrToken: token, mesa, clienteNome: nome, telefoneFinal: digitos.slice(-4), telefone: digitos,
+          perfilId: pessoas.find((p) => p.perfilId)?.perfilId ?? null, pessoas: pessoas.length,
+          pessoasLista: { create: pessoas.map((p, i) => ({ ordem: i + 1, perfilId: p.perfilId })) },
+        },
       });
-      await this.eventos.registrar({ tipo: 'comanda_cadastrada', comandaId: nova.id, mesa, tela: 'atendente', dados: { numero, perfilId: perfil.id, pessoas } }, tx);
+      await this.eventos.registrar({ tipo: 'comanda_cadastrada', comandaId: nova.id, mesa, tela: 'atendente', dados: { numero, pessoas: pessoas.map((p) => p.perfilId) } }, tx);
       return nova.id;
     });
     return this.resumo(id);
@@ -115,21 +131,22 @@ export class PosService {
     return conta.saldoCents;
   }
 
-  async alterar(id: string, dados: { pessoas?: number; taxaPct?: number }) {
+  async alterar(id: string, dados: { pessoas?: PessoaCadastro[]; taxaPct?: number }) {
     const comanda = await this.prisma.comanda.findFirst({ where: { id, encerradaEm: null } });
     if (!comanda) throw erro(404, 'COMANDA_INEXISTENTE', 'Comanda não encontrada.');
-    const data: { pessoas?: number; taxaServicoPct?: number } = {};
-    if (dados.pessoas !== undefined) {
-      const p = Math.floor(Number(dados.pessoas));
-      if (!Number.isFinite(p) || p < 1 || p > 30) throw erro(400, 'PESSOAS_INVALIDAS', 'Número de pessoas inválido.');
-      data.pessoas = p;
-    }
     if (dados.taxaPct !== undefined) {
       if (![0, 10].includes(Number(dados.taxaPct))) throw erro(400, 'TAXA_INVALIDA', 'O serviço é de 10% ou isento.');
-      data.taxaServicoPct = Number(dados.taxaPct);
+      await this.prisma.comanda.update({ where: { id }, data: { taxaServicoPct: Number(dados.taxaPct) } });
     }
-    await this.prisma.comanda.update({ where: { id }, data });
-    await this.eventos.registrar({ tipo: 'pessoas_alteradas', comandaId: id, mesa: comanda.mesa, tela: 'atendente', dados });
+    if (dados.pessoas !== undefined) {
+      const pessoas = await this.validarPessoas(dados.pessoas);
+      await this.prisma.$transaction([
+        this.prisma.comandaPessoa.deleteMany({ where: { comandaId: id } }),
+        this.prisma.comandaPessoa.createMany({ data: pessoas.map((p, i) => ({ comandaId: id, ordem: i + 1, perfilId: p.perfilId })) }),
+        this.prisma.comanda.update({ where: { id }, data: { pessoas: pessoas.length, perfilId: pessoas.find((p) => p.perfilId)?.perfilId ?? null } }),
+      ]);
+    }
+    await this.eventos.registrar({ tipo: 'pessoas_alteradas', comandaId: id, mesa: comanda.mesa, tela: 'atendente', dados: JSON.parse(JSON.stringify(dados)) });
     return this.resumo(id);
   }
 
@@ -164,6 +181,12 @@ export class PosService {
       if (!Number.isFinite(n) || n < 2 || n > 30) throw erro(400, 'PARTES_INVALIDAS', 'Informe em quantas partes dividir (2 ou mais).');
       valor = valorParteIgual(conta.totalCents, n, conta.saldoCents);
       descricao = `1 de ${n} partes iguais`;
+    } else if (p.modo === 'valor') {
+      const v = Math.floor(Number(p.valorCents));
+      if (!Number.isFinite(v) || v < 1) throw erro(400, 'VALOR_INVALIDO', 'Informe o valor a pagar.');
+      if (v > conta.saldoCents) throw erro(400, 'VALOR_ACIMA_DO_SALDO', 'O valor é maior do que falta pagar.');
+      valor = v;
+      descricao = 'Valor escolhido';
     } else if (p.modo === 'itens') {
       const sel = (Array.isArray(p.itens) ? p.itens : []).filter((i) => i && i.qtd > 0);
       if (sel.length === 0) throw erro(400, 'SEM_ITENS', 'Escolha os itens que serão pagos.');

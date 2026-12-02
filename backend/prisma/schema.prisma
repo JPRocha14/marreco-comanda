@@ -25,6 +25,7 @@ model Perfil {
   nome       String
   precoCents Int
   comandas   Comanda[]
+  pessoas    ComandaPessoa[]
 }
 
 model Item {
@@ -47,8 +48,9 @@ model Comanda {
   clienteNome       String
   telefoneFinal     String
   telefone          String?
-  perfilId          String
-  perfil            Perfil    @relation(fields: [perfilId], references: [id])
+  perfilId          String?
+  perfil            Perfil?   @relation(fields: [perfilId], references: [id])
+  pessoasLista      ComandaPessoa[]
   pessoas           Int       @default(1)
   taxaServicoPct    Int       @default(10)
   tentativasErradas Int       @default(0)
@@ -146,4 +148,14 @@ model Pagamento {
   valorCents Int
   descricao  String?
   criadoEm   DateTime       @default(now())
+}
+
+/// Cada pessoa da comanda e o rodízio que ela escolheu (perfilId vazio = não consome rodízio)
+model ComandaPessoa {
+  id        String  @id @default(uuid())
+  comandaId String
+  comanda   Comanda @relation(fields: [comandaId], references: [id], onDelete: Cascade)
+  ordem     Int
+  perfilId  String?
+  perfil    Perfil? @relation(fields: [perfilId], references: [id])
 }

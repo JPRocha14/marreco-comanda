@@ -47,6 +47,10 @@ export class DemoService implements OnModuleInit {
       },
       update: { numero: 173 },
     });
+    const demo = await this.prisma.comanda.findUniqueOrThrow({ where: { qrToken: TOKEN_DEMO } });
+    if ((await this.prisma.comandaPessoa.count({ where: { comandaId: demo.id } })) === 0) {
+      await this.prisma.comandaPessoa.create({ data: { comandaId: demo.id, ordem: 1, perfilId: 'mini-entradinhas' } });
+    }
     this.log.log(`Cardápio com ${menu.itens.length} itens e comanda demo prontos`);
   }
 

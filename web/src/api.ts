@@ -54,7 +54,7 @@ export interface ItemCardapio {
   incluso: boolean; maxPorPessoaRodizio: number | null; foto: string | null;
 }
 export interface Categoria { nome: string; imagem: string; itens: ItemCardapio[] }
-export interface Rodizio { perfilId: string; nome: string; precoCents: number; imagem: string; secoes: { titulo: string; itens: ItemCardapio[] }[] }
+export interface Rodizio { perfilId: string | null; varios?: boolean; nome: string; precoCents: number; imagem: string; secoes: { titulo: string; itens: ItemCardapio[] }[] }
 export interface CardapioResp { rodizio: Rodizio; categorias: Categoria[] }
 export interface PedidoView {
   id: string; numero: number; temRodizio: boolean; status: 'NOVO' | 'CONFIRMADO' | 'SAIU' | 'CANCELADO';
@@ -65,7 +65,7 @@ export interface EstadoComanda {
   leva: { limite: number; emPreparo: number; novos: number; confirmados: number; disponiveis: number }; pedidos: PedidoView[];
 }
 export interface Conta {
-  rodizioNome: string; pessoas: number; baseCents: number; extrasCents: number; subtotalCents: number;
+  rodizioNome: string; rodizios?: { nome: string; qtd: number; precoCents: number }[]; pessoas: number; baseCents: number; extrasCents: number; subtotalCents: number;
   taxaPct: number; taxaCents: number; totalCents: number;
   linhas: { nome: string; qtd: number; valorCents: number; incluso: boolean }[];
 }

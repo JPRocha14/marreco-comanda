@@ -22,7 +22,7 @@ import { useExigirSessao } from '../src/useSessao';
 
 const RODIZIO = '__rodizio__';
 // Lembra onde o cliente estava (rolagem, aba, carrinho) ao ir para "Pedidos e conta" e voltar.
-const memoria = { y: 0, aba: RODIZIO, carrinho: {} as Record<string, number> };
+const memoria = { y: 0, aba: RODIZIO as string, carrinho: {} as Record<string, number> };
 
 export default function Cardapio() {
   const router = useRouter();
@@ -171,7 +171,7 @@ export default function Cardapio() {
     return dados.categorias.flatMap((c) => c.itens).filter((i) => norm(i.nome).includes(termo) || norm(i.descricao ?? '').includes(termo));
   }, [buscando, dados, termo]);
 
-  const abas = dados ? [{ id: RODIZIO, nome: dados.rodizio.nome, imagem: dados.rodizio.imagem }, ...dados.categorias.map((c) => ({ id: c.nome, nome: c.nome, imagem: c.imagem }))] : [];
+  const abas = dados ? [...(dados.rodizio.secoes.length > 0 ? [{ id: RODIZIO, nome: dados.rodizio.nome, imagem: dados.rodizio.imagem }] : []), ...dados.categorias.map((c) => ({ id: c.nome, nome: c.nome, imagem: c.imagem }))] : [];
 
   const estrutura = (
     <View
@@ -185,7 +185,7 @@ export default function Cardapio() {
             <Text numberOfLines={1} style={{ fontSize: 12, color: cor.suave }}>{t('mesa')} {comanda.dados?.mesa ?? '–'}</Text>
           </View>
         </View>
-        {leva ? (
+        {leva && leva.limite > 0 ? (
           <View style={{ marginTop: 6 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'nowrap' }}>
               <Text numberOfLines={1} style={{ color: cor.tinta, fontSize: 14, fontWeight: '800', flexShrink: 1 }}>{t('preparo')}: {leva.emPreparo} {t('de')} {leva.limite}</Text>
@@ -262,10 +262,12 @@ export default function Cardapio() {
             <>
               <View onLayout={aoMedir(RODIZIO)}>
                 <Aviso />
-                <View style={{ margin: 12, padding: 16, borderRadius: raio, backgroundColor: cor.primaria }}>
-                  <Text style={{ color: '#fff', fontSize: 20, fontWeight: '900' }}>{dados.rodizio.nome}</Text>
-                  <Text style={{ color: '#E8EDE9', marginTop: 4 }}>{brl(dados.rodizio.precoCents)} {t('rodizioInfo')}</Text>
-                </View>
+                {dados.rodizio.secoes.length > 0 ? (
+                  <View style={{ margin: 12, padding: 16, borderRadius: raio, backgroundColor: cor.primaria }}>
+                    <Text style={{ color: '#fff', fontSize: 20, fontWeight: '900' }}>{dados.rodizio.nome}</Text>
+                    {dados.rodizio.varios ? null : <Text style={{ color: '#E8EDE9', marginTop: 4 }}>{brl(dados.rodizio.precoCents)} {t('rodizioInfo')}</Text>}
+                  </View>
+                ) : null}
                 {dados.rodizio.secoes.map((sec) => (
                   <View key={sec.titulo}>
                     <Text style={tituloSecao()}>{sec.titulo}</Text>
