@@ -137,7 +137,7 @@ export function EstacaoTela({ estacao }: { estacao: Estacao }) {
         {coluna('Cancelados', dados?.cancelados, null)}
       </ScrollView>
       <Modal visible={!!tAberto} transparent animationType="fade" onRequestClose={() => setAberto(null)}>
-        <Pressable onPress={() => setAberto(null)} style={[{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 20 }, { backdropFilter: 'blur(5px)' } as object]}>
+        <Pressable onPress={() => setAberto(null)} style={[{ flex: 1, backgroundColor: 'rgba(0,0,0,0.3)', justifyContent: 'center', padding: 20 }]}>
           <Pressable onPress={() => {}} style={{ backgroundColor: cor.cartao, borderRadius: raio, padding: 18, maxWidth: 480, width: '100%', alignSelf: 'center', maxHeight: '88%', ...sombra }}>
             {tAberto ? (
               <>

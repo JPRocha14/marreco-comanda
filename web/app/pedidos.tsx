@@ -92,7 +92,7 @@ export default function Pedidos() {
         )}
       </ScrollView>
       <Modal visible={!!pedidoAberto} transparent animationType="fade" onRequestClose={() => setVendo(null)}>
-        <Pressable onPress={() => setVendo(null)} style={[{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 20 }, { backdropFilter: 'blur(5px)' } as object]}>
+        <Pressable onPress={() => setVendo(null)} style={[{ flex: 1, backgroundColor: 'rgba(0,0,0,0.3)', justifyContent: 'center', padding: 20 }]}>
           <Pressable onPress={() => {}} style={{ backgroundColor: cor.cartao, borderRadius: raio, padding: 18, maxWidth: 440, width: '100%', alignSelf: 'center', maxHeight: '85%', ...sombra }}>
             {pedidoAberto ? (
               <>
