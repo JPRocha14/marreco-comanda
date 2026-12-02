@@ -85,20 +85,9 @@ export function EstacaoTela({ estacao }: { estacao: Estacao }) {
                 <Text style={{ color: cor.suave, fontSize: 13 }}>Pedido às {hora(t.criadoEm)}</Text>
                 <Text style={{ color: corTempo, backgroundColor: fundoTempo, fontWeight: '900', fontSize: 20, paddingHorizontal: 8, borderRadius: 8, fontVariant: ['tabular-nums'], marginTop: 6 }}>{cronometro(total)}</Text>
                 {t.status !== 'CANCELADO' ? (
-                  cancelando === t.id ? (
-                    <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
-                      <Pressable onPress={() => cancelar(t)} style={{ backgroundColor: cor.erroFundo, borderRadius: 8, paddingVertical: 4, paddingHorizontal: 10 }}>
-                        <Text style={{ color: cor.erro, fontWeight: '800', fontSize: 12 }}>Sim, cancelar</Text>
-                      </Pressable>
-                      <Pressable onPress={() => setCancelando(null)} style={{ borderRadius: 8, paddingVertical: 4, paddingHorizontal: 8 }}>
-                        <Text style={{ color: cor.suave, fontSize: 12 }}>Voltar</Text>
-                      </Pressable>
-                    </View>
-                  ) : (
-                    <Pressable onPress={() => setCancelando(t.id)} accessibilityLabel="Cancelar pedido" style={{ backgroundColor: cor.erroSuave, borderRadius: 8, paddingVertical: 3, paddingHorizontal: 10, marginTop: 8 }}>
+                  <Pressable onPress={() => setCancelando(t.id)} accessibilityLabel="Cancelar pedido" style={{ backgroundColor: cor.erroSuave, borderRadius: 8, paddingVertical: 3, paddingHorizontal: 10, marginTop: 8 }}>
                       <Text style={{ color: cor.erroTexto, fontWeight: '600', fontSize: 12 }}>Cancelar pedido</Text>
                     </Pressable>
-                  )
                 ) : null}
               </View>
             </View>
@@ -192,6 +181,16 @@ export function EstacaoTela({ estacao }: { estacao: Estacao }) {
         voltar="Voltar"
         aoConfirmar={() => { const p = pendente; setPendente(null); if (p) cancelarItem(p.id, p.qtd); }}
         aoFechar={() => setPendente(null)}
+      />
+      <Confirmacao
+        aberto={!!cancelando}
+        titulo="Cancelar o pedido INTEIRO?"
+        texto="Isso cancela todos os itens abaixo. Para cancelar só alguns, toque no pedido e use o cancelamento por item."
+        lista={(() => { const t = [...(dados?.novos ?? []), ...(dados?.confirmados ?? []), ...(dados?.sairam ?? [])].find((x) => x.id === cancelando); return t ? t.itens.filter((i) => i.qtd - i.cancelada > 0).map((i) => `${i.qtd - i.cancelada}× ${i.nome}`) : []; })()}
+        sim="Sim, cancelar tudo"
+        voltar="Voltar"
+        aoConfirmar={() => { const t = [...(dados?.novos ?? []), ...(dados?.confirmados ?? []), ...(dados?.sairam ?? [])].find((x) => x.id === cancelando); if (t) cancelar(t); }}
+        aoFechar={() => setCancelando(null)}
       />
       {estacao === 'cozinha' ? (
         <Pressable onPress={reiniciar} style={{ padding: 12, alignItems: 'center' }}>

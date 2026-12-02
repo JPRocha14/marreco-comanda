@@ -385,9 +385,19 @@ function Lancar({ c, depois }: { c: ComandaDetalhada; depois: () => void }) {
 
 /* ───────────── 4. conta e pagamento ───────────── */
 function ContaAba({ c, recarregar }: { c: ComandaDetalhada; recarregar: () => void }) {
-  const k = c.conta;
   const [pagando, setPagando] = useState(false);
-  async function servico(v: 0 | 10) { try { await pos.definirServico(c.id, v); } catch { /* ignora */ } recarregar(); }
+  // resposta imediata: a chave muda na hora e a conta é recalculada aqui; o servidor confirma em seguida
+  const [otimista, setOtimista] = useState<number | null>(null);
+  useEffect(() => { setOtimista(null); }, [c.conta.taxaPct]);
+  const pct = otimista ?? c.conta.taxaPct;
+  const taxaCents = Math.round((c.conta.subtotalCents * pct) / 100);
+  const totalCents = c.conta.subtotalCents + taxaCents;
+  const k = { ...c.conta, taxaPct: pct, taxaCents, totalCents, saldoCents: totalCents - c.conta.pagoCents };
+  async function servico(v: 0 | 10) {
+    setOtimista(v);
+    try { await pos.definirServico(c.id, v); } catch { setOtimista(null); }
+    recarregar();
+  }
   return (
     <>
       <View style={{ backgroundColor: cor.cartao, borderRadius: raio, padding: 16, ...sombra, gap: 2 }}>
@@ -396,7 +406,10 @@ function ContaAba({ c, recarregar }: { c: ComandaDetalhada; recarregar: () => vo
         <View style={{ height: 1, backgroundColor: cor.linha, marginVertical: 8 }} />
         <Linha t="Subtotal" v={brl(k.subtotalCents)} />
         <Linha t={k.taxaPct ? `Serviço (${k.taxaPct}%)` : 'Serviço (isento)'} v={brl(k.taxaCents)} />
-        <Pressable onPress={() => servico(k.taxaPct ? 0 : 10)}><Text style={{ color: cor.primariaTexto, fontWeight: '700', fontSize: 13, paddingVertical: 4 }}>{k.taxaPct ? 'Retirar os 10% de serviço' : 'Cobrar os 10% de serviço'}</Text></Pressable>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10, paddingVertical: 4 }}>
+          <Text style={{ color: cor.tinta, fontWeight: '700', flex: 1 }}>Cobrar os 10% de serviço</Text>
+          <Chave ligado={k.taxaPct > 0} onChange={(v) => servico(v ? 10 : 0)} />
+        </View>
         <View style={{ height: 1, backgroundColor: cor.linha, marginVertical: 8 }} />
         <Linha t="Total" v={brl(k.totalCents)} forte />
         {k.pagamentos.map((p) => <Linha key={p.id} t={`Pago · ${FORMAS.find((f) => f.id === p.forma)?.nome} (${p.descricao ?? ''})`} v={`− ${brl(p.valorCents)}`} />)}
