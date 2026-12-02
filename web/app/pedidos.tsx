@@ -66,9 +66,9 @@ export default function Pedidos() {
               <Text style={{ fontWeight: '800', color: corStatus()[p.status] }}>{t(CHAVE[p.status])}</Text>
             </View>
             {p.itens.map((i, k) => <LinhaItem key={k} i={i} t={t} />)}
-            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 12 }}>
-              <Pressable onPress={() => setRepetindo(p)} style={{ alignItems: 'center', paddingVertical: 9, paddingHorizontal: 22, borderRadius: 10, borderWidth: 1, borderColor: cor.primariaTexto }}>
-                <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '800', color: cor.primariaTexto }}>{t('repetir')}</Text>
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 8 }}>
+              <Pressable onPress={() => setRepetindo(p)} style={{ alignItems: 'center', paddingVertical: 3, paddingHorizontal: 10, borderRadius: 8, borderWidth: 1, borderColor: cor.primariaTexto }}>
+                <Text numberOfLines={1} style={{ fontSize: 11, fontWeight: '800', color: cor.primariaTexto }}>{t('repetir')}</Text>
               </Pressable>
             </View>
           </Pressable>
