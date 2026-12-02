@@ -206,7 +206,7 @@ export default function Cardapio() {
                 </Pressable>
               </Link>
             </View>
-            <Text style={{ marginTop: 4, fontSize: 14, fontWeight: '800', color: leva.disponiveis === 0 ? cor.alerta : cor.ok }}>
+            <Text style={{ marginTop: 4, fontSize: largura < 360 ? 13 : 14, lineHeight: largura < 360 ? 17 : 19, flexShrink: 1, fontWeight: '800', color: leva.disponiveis === 0 ? cor.alerta : cor.ok }}>
               {leva.disponiveis === 0 ? t('cheio') : (() => { const n = Math.max(0, leva.disponiveis - naLeva); return n === 1 ? t('vaga1') : t('vagas', { n }); })()}
             </Text>
           </View>
