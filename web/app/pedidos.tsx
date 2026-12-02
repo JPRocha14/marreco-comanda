@@ -60,11 +60,11 @@ export default function Pedidos() {
         {!comanda.dados ? <Esqueleto linhas={2} /> : comanda.dados.pedidos.length === 0 ? (
           <Text style={{ color: cor.suave }}>Nenhum pedido ainda. Vá ao cardápio para fazer o primeiro.</Text>
         ) : comanda.dados.pedidos.map((p) => (
-          <View key={p.id} style={{ backgroundColor: cor.cartao, borderRadius: raio, padding: 14, ...sombra }}>
+          <Pressable key={p.id} onPress={() => setVendo(p.id)} style={{ backgroundColor: cor.cartao, borderRadius: raio, padding: 14, ...sombra }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <Text style={{ fontWeight: '800', color: cor.tinta }}>Pedido {p.numero}</Text>
               <Text style={{ fontWeight: '800', color: corStatus()[p.status] }}>{t(CHAVE[p.status])}</Text>
-            </View>
+            </Pressable>
             {p.itens.map((i, k) => (
               <Text key={k} style={{ color: i.cancelado ? cor.erroTexto : cor.suave, marginTop: 4, textDecorationLine: i.cancelado ? 'line-through' : 'none' }}>
                 {i.qtd}× {i.nome}{i.incluso ? '' : '  (fora do rodízio)'}{i.cancelado ? <Text style={{ textDecorationLine: 'none', fontWeight: '800', color: cor.erro }}>  ({t('stCancelado').toLowerCase()})</Text> : null}
