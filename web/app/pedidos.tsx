@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { api, Conta, ErroApi, EstadoComanda, PedidoView, useAtualizando } from '../src/api';
 import { Confirmacao } from '../src/Confirmacao';
@@ -20,10 +20,13 @@ export default function Pedidos() {
   const [repetindo, setRepetindo] = useState<PedidoView | null>(null);
   const [erroRep, setErroRep] = useState<string | null>(null);
   const { width: largura } = useWindowDimensions();
-  const comanda = useAtualizando(() => api<EstadoComanda>('/api/comanda'), 2500);
+  const comanda = useAtualizando(() => api<EstadoComanda>('/api/comanda'), 1500);
   // A conta é só leitura. Consultá-la também registra o evento "conta_consultada".
   const conta = useAtualizando(() => api<Conta>('/api/conta'), 15000);
   useExigirSessao(comanda.erro ?? conta.erro);
+  // a conta é recalculada assim que algo muda nos pedidos (cancelamento, etc.), sem esperar o ciclo de 15s
+  const assinatura = (comanda.dados?.pedidos ?? []).map((p) => `${p.id}:${p.status}:${p.itens.map((i) => (i.cancelado ? 'c' : 'o')).join('')}`).join('|');
+  useEffect(() => { if (assinatura) conta.recarregar(); }, [assinatura]);
   const c = conta.dados;
 
   async function repetir() {
@@ -61,9 +64,11 @@ export default function Pedidos() {
               <Text style={{ fontWeight: '800', color: corStatus()[p.status] }}>{t(CHAVE[p.status])}</Text>
             </View>
             {p.itens.map((i, k) => (
-              <Text key={k} style={{ color: cor.suave, marginTop: 4, textDecorationLine: p.status === 'CANCELADO' ? 'line-through' : 'none' }}>{i.qtd}× {i.nome}{i.incluso ? '' : '  (fora do rodízio)'}</Text>
+              <Text key={k} style={{ color: i.cancelado ? cor.erroTexto : cor.suave, marginTop: 4, textDecorationLine: i.cancelado ? 'line-through' : 'none' }}>
+                {i.qtd}× {i.nome}{i.incluso ? '' : '  (fora do rodízio)'}{i.cancelado ? <Text style={{ textDecorationLine: 'none', fontWeight: '800', color: cor.erro }}>  ({t('stCancelado').toLowerCase()})</Text> : null}
+              </Text>
             ))}
-            <Pressable onPress={() => setRepetindo(p)} style={{ alignSelf: 'flex-start', marginTop: 10, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, borderWidth: 1, borderColor: cor.primariaTexto }}>
+            <Pressable onPress={() => setRepetindo(p)} style={{ alignSelf: 'center', marginTop: 12, paddingHorizontal: 18, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: cor.primariaTexto }}>
               <Text style={{ fontSize: 13, fontWeight: '800', color: cor.primariaTexto }}>{t('repetir')}</Text>
             </Pressable>
           </View>

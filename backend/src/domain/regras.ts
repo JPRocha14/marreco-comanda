@@ -94,7 +94,7 @@ export function validarPedido(
         codigo: 'LEVA_CHEIA',
         mensagem:
           vagas === 0
-            ? `Você já tem ${limite} itens em preparo. Assim que algum sair, você pode pedir mais.`
+            ? `Você já tem ${limite} itens do rodízio em preparo. Assim que algum sair, você pode pedir mais.`
             : `Você pode pedir mais ${vagas} ${vagas === 1 ? 'item' : 'itens'} do rodízio agora (${ctx.emPreparo} em preparo).`,
       };
     }

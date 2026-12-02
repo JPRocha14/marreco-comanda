@@ -194,8 +194,8 @@ export default function Cardapio() {
                 {Array.from({ length: leva.limite }).map((_, k) => {
                   const novos = leva.novos ?? 0;
                   const estado = k < novos ? 'novo' : k < leva.emPreparo ? 'confirmado' : k < leva.emPreparo + naLeva ? 'carrinho' : 'livre';
-                  const preench = estado === 'novo' ? cor.bolaNova : estado === 'confirmado' ? cor.bolaConfirmada : estado === 'carrinho' ? cor.primariaTexto + '55' : 'transparent';
-                  const borda = estado === 'confirmado' ? cor.bolaConfirmada : cor.bolaNova;
+                  const preench = estado === 'novo' ? cor.bolaNova : estado === 'confirmado' ? cor.bolaConfirmada : estado === 'carrinho' ? cor.bolaNova + '55' : 'transparent';
+                  const borda = estado === 'confirmado' ? cor.bolaConfirmada : estado === 'livre' ? cor.suave : cor.bolaNova;
                   const d = leva.limite <= 4 ? 11 : leva.limite <= 8 ? 8 : 6;
                   return <View key={k} style={{ width: d, height: d, borderRadius: d / 2, borderWidth: 1.5, borderColor: borda, backgroundColor: preench }} />;
                 })}
@@ -292,7 +292,7 @@ export default function Cardapio() {
           {foraCents > 0 ? <Text style={{ color: '#fff', fontWeight: '700' }}>+ {brl(foraCents)}</Text> : null}
         </Pressable>
       ) : null}
-      <Confirmacao aberto={confirmar} titulo={t('confTitulo')} texto={t('confTexto')} sim={t('sim')} voltar={t('voltar')} aoConfirmar={enviar} aoFechar={() => setConfirmar(false)} />
+      <Confirmacao aberto={confirmar} titulo={t('confTitulo')} texto={t('confTexto')} sim={t('sim')} voltar={t('voltar')} lista={Object.entries(carrinho).map(([id, q]) => `${q}× ${itens.get(id)?.nome ?? ''}`)} aoConfirmar={enviar} aoFechar={() => setConfirmar(false)} />
       <Nav />
     </View>
   );

@@ -66,7 +66,7 @@ export function EstacaoTela({ estacao }: { estacao: Estacao }) {
               <Text style={{ fontSize: 24, fontWeight: '900', color: cor.tinta }}>Mesa {t.mesa}</Text>
               <View style={{ alignItems: 'flex-end' }}>
                 <Text style={{ color: cor.suave, fontSize: 13 }}>Pedido às {hora(t.criadoEm)}</Text>
-                <Text style={{ color: corTempo, backgroundColor: fundoTempo, fontWeight: '900', fontSize: 20, paddingHorizontal: 8, borderRadius: 8, fontVariant: ['tabular-nums'] }}>{cronometro(total)}</Text>
+                <Text style={{ color: corTempo, backgroundColor: fundoTempo, fontWeight: '900', fontSize: 20, paddingHorizontal: 8, borderRadius: 8, fontVariant: ['tabular-nums'], marginTop: 6 }}>{cronometro(total)}</Text>
                 {t.status !== 'CANCELADO' ? (
                   cancelando === t.id ? (
                     <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
@@ -78,8 +78,8 @@ export function EstacaoTela({ estacao }: { estacao: Estacao }) {
                       </Pressable>
                     </View>
                   ) : (
-                    <Pressable onPress={() => setCancelando(t.id)} accessibilityLabel="Cancelar pedido" style={{ backgroundColor: cor.erroFundo, borderRadius: 8, paddingVertical: 4, paddingHorizontal: 10, marginTop: 6 }}>
-                      <Text style={{ color: cor.erro, fontWeight: '700', fontSize: 12 }}>Cancelar pedido</Text>
+                    <Pressable onPress={() => setCancelando(t.id)} accessibilityLabel="Cancelar pedido" style={{ backgroundColor: cor.erroSuave, borderRadius: 8, paddingVertical: 3, paddingHorizontal: 10, marginTop: 8 }}>
+                      <Text style={{ color: cor.erroTexto, fontWeight: '600', fontSize: 12 }}>Cancelar pedido</Text>
                     </Pressable>
                   )
                 ) : null}
@@ -108,8 +108,8 @@ export function EstacaoTela({ estacao }: { estacao: Estacao }) {
       </View>
       {aviso ? <View style={{ backgroundColor: '#FEE4E2', padding: 10 }}><Text style={{ color: cor.erro, fontWeight: '700' }}>{aviso}</Text></View> : null}
       <ScrollView contentContainerStyle={{ padding: 16, flexDirection: 'row', flexWrap: 'wrap', gap: 20, alignItems: 'flex-start' }}>
-        {coluna('Novos', dados?.novos, 'Confirmar')}
-        {coluna('Em preparo', dados?.confirmados, 'Saiu')}
+        {coluna('Novos', dados?.novos, 'Confirmar pedido')}
+        {coluna('Em preparo', dados?.confirmados, 'Entregar pedido')}
         {coluna('Saíram (últimos)', dados?.sairam, null)}
         {coluna('Cancelados', dados?.cancelados, null)}
       </ScrollView>
