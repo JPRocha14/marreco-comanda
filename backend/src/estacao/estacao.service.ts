@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { erro } from '../common/erro';
 import { proximoStatus } from '../domain/regras';
+import { ComandaService } from '../comanda/comanda.service';
 import { EventosService } from '../eventos/eventos.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -12,7 +13,14 @@ export class EstacaoService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly eventos: EventosService,
+    private readonly comandas: ComandaService,
   ) {}
+
+  /** Comanda totalmente paga: nada mais pode ser cancelado ou alterado. */
+  private async exigirAberta(comandaId: string) {
+    const conta = await this.comandas.conta(comandaId);
+    if (conta.pagamentos.length > 0 && conta.saldoCents === 0) throw erro(409, 'COMANDA_PAGA', 'Esta comanda já foi paga e não pode mais ser alterada.');
+  }
 
   private estacao(nome: string) {
     const e = ESTACOES[nome as NomeEstacao];
@@ -80,6 +88,7 @@ export class EstacaoService {
     const ticket = await this.prisma.ticket.findUnique({ where: { id: ticketId }, include: { comanda: true } });
     if (!ticket) throw erro(404, 'TICKET_INEXISTENTE', 'Pedido não encontrado.');
     if (ticket.status === 'CANCELADO') throw erro(409, 'STATUS_INVALIDO', 'Esse pedido já foi cancelado. Atualize a tela.');
+    await this.exigirAberta(ticket.comandaId);
     const r = await this.prisma.ticket.updateMany({
       where: { id: ticketId, status: { not: 'CANCELADO' } },
       data: { status: 'CANCELADO', canceladoEm: new Date() },
@@ -101,6 +110,8 @@ export class EstacaoService {
   async cancelarItem(pedidoItemId: string, qtd: number) {
     const q = Math.floor(Number(qtd));
     if (!Number.isFinite(q) || q < 1) throw erro(400, 'QTD_INVALIDA', 'Informe quantas unidades cancelar.');
+    const it = await this.prisma.pedidoItem.findUnique({ where: { id: pedidoItemId }, include: { ticket: true } });
+    if (it) await this.exigirAberta(it.ticket.comandaId);
     return this.prisma.$transaction(async (tx) => {
       const item = await tx.pedidoItem.findUnique({ where: { id: pedidoItemId }, include: { ticket: { include: { comanda: true } } } });
       if (!item) throw erro(404, 'ITEM_INEXISTENTE', 'Item não encontrado.');

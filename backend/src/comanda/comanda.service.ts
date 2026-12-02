@@ -205,6 +205,11 @@ export class ComandaService {
       // trava a comanda: se dois celulares enviarem juntos, o primeiro vence e o segundo vê as vagas já ocupadas
       await tx.$queryRaw`SELECT id FROM "Comanda" WHERE id = ${comandaId} FOR UPDATE`;
       const comanda = await tx.comanda.findUniqueOrThrow({ where: { id: comandaId } });
+      const pago = await tx.pagamento.aggregate({ where: { comandaId }, _sum: { valorCents: true } });
+      if ((pago._sum.valorCents ?? 0) > 0) {
+        const c = await this.conta(comandaId);
+        if (c.saldoCents === 0) throw erro(409, 'COMANDA_PAGA', 'Esta comanda já foi paga e não aceita mais pedidos.');
+      }
 
       const ids = [...new Set((Array.isArray(solicitados) ? solicitados : []).map((s) => String(s?.itemId)))];
       const rows = await tx.item.findMany({ where: { id: { in: ids } } });

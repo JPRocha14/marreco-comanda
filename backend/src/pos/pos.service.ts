@@ -149,6 +149,12 @@ export class PosService {
     return this.resumo(id);
   }
 
+  /** Depois de totalmente paga, a comanda não pode mais ser alterada. */
+  private async exigirAberta(id: string) {
+    const conta = await this.comandas.conta(id);
+    if (conta.pagamentos.length > 0 && conta.saldoCents === 0) throw erro(409, 'COMANDA_PAGA', 'Esta comanda já foi paga e não pode mais ser alterada.');
+  }
+
   private async saldo(comandaId: string) {
     const conta = await this.comandas.conta(comandaId);
     return conta.saldoCents;
@@ -157,6 +163,7 @@ export class PosService {
   async alterar(id: string, dados: { pessoas?: PessoaCadastro[]; taxaPct?: number }) {
     const comanda = await this.prisma.comanda.findFirst({ where: { id, encerradaEm: null } });
     if (!comanda) throw erro(404, 'COMANDA_INEXISTENTE', 'Comanda não encontrada.');
+    await this.exigirAberta(id);
     if (dados.taxaPct !== undefined) {
       if (![0, 10].includes(Number(dados.taxaPct))) throw erro(400, 'TAXA_INVALIDA', 'O serviço é de 10% ou isento.');
       await this.prisma.comanda.update({ where: { id }, data: { taxaServicoPct: Number(dados.taxaPct) } });
@@ -185,6 +192,7 @@ export class PosService {
   async pedido(id: string, itens: ItemSolicitado[]) {
     const c = await this.prisma.comanda.findFirst({ where: { id, encerradaEm: null } });
     if (!c) throw erro(404, 'COMANDA_INEXISTENTE', 'Comanda não encontrada.');
+    await this.exigirAberta(id);
     return this.comandas.criarPedido(id, itens, 'atendente');
   }
 

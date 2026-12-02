@@ -268,6 +268,7 @@ function ComandaTela({ id }: { id: string }) {
   const [aba, setAba] = useState<'pedidos' | 'lancar' | 'conta'>('pedidos');
   const [editando, setEditando] = useState(false);
   if (!c) return <Text style={{ color: cor.suave }}>{erro ? erro.message : 'Carregando…'}</Text>;
+  const paga = c.quitada;
   return (
     <>
       <View style={{ backgroundColor: cor.cartao, borderRadius: raio, padding: 14, gap: 6, ...sombra }}>
@@ -277,10 +278,10 @@ function ComandaTela({ id }: { id: string }) {
         </View>
         <Text style={{ color: cor.suave }}>{c.pessoas === 1 ? '1 pessoa' : `${c.pessoas} pessoas`}</Text>
         {c.pessoasLista.map((p, i) => <Text key={i} style={{ color: cor.tinta, fontSize: 13 }}>{i === 0 ? 'Titular' : `Pessoa ${i + 1}`}: {p.perfilNome ?? 'sem rodízio'}</Text>)}
-        <Pressable onPress={() => setEditando(true)}><Text style={{ color: cor.primariaTexto, fontWeight: '800', fontSize: 13, paddingVertical: 4 }}>Alterar pessoas e tipo de rodízio</Text></Pressable>
+        {paga ? <Text style={{ color: cor.ok, fontWeight: '800', fontSize: 13 }}>Comanda paga · somente leitura</Text> : <Pressable onPress={() => setEditando(true)}><Text style={{ color: cor.primariaTexto, fontWeight: '800', fontSize: 13, paddingVertical: 4 }}>Alterar pessoas e tipo de rodízio</Text></Pressable>}
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        {(['pedidos', 'lancar', 'conta'] as const).map((a) => (
+        {(['pedidos', 'lancar', 'conta'] as const).filter((a) => !(paga && a === 'lancar')).map((a) => (
           <Pressable key={a} onPress={() => setAba(a)} style={{ flex: 1, padding: 10, borderRadius: 10, alignItems: 'center', backgroundColor: aba === a ? cor.primaria : cor.cartao, borderWidth: 1, borderColor: aba === a ? cor.primaria : cor.linha }}>
             <Text style={{ fontWeight: '800', color: aba === a ? '#fff' : cor.tinta }}>{a === 'pedidos' ? 'Pedidos' : a === 'lancar' ? 'Lançar pedido' : 'Conta'}</Text>
           </Pressable>
@@ -288,7 +289,7 @@ function ComandaTela({ id }: { id: string }) {
       </View>
       {editando ? <EditarPessoas c={c} fechar={() => { setEditando(false); recarregar(); }} /> : null}
       {aba === 'pedidos' ? <Pedidos c={c} /> : null}
-      {aba === 'lancar' ? <Lancar c={c} depois={() => { recarregar(); setAba('pedidos'); }} /> : null}
+      {aba === 'lancar' && !paga ? <Lancar c={c} depois={() => { recarregar(); setAba('pedidos'); }} /> : null}
       {aba === 'conta' ? <ContaAba c={c} recarregar={recarregar} /> : null}
     </>
   );
@@ -389,6 +390,7 @@ function ContaAba({ c, recarregar }: { c: ComandaDetalhada; recarregar: () => vo
   // resposta imediata: a chave muda na hora e a conta é recalculada aqui; o servidor confirma em seguida
   const [otimista, setOtimista] = useState<number | null>(null);
   useEffect(() => { setOtimista(null); }, [c.conta.taxaPct]);
+  const paga = c.quitada;
   const pct = otimista ?? c.conta.taxaPct;
   const taxaCents = Math.round((c.conta.subtotalCents * pct) / 100);
   const totalCents = c.conta.subtotalCents + taxaCents;
@@ -408,7 +410,7 @@ function ContaAba({ c, recarregar }: { c: ComandaDetalhada; recarregar: () => vo
         <Linha t={k.taxaPct ? `Serviço (${k.taxaPct}%)` : 'Serviço (isento)'} v={brl(k.taxaCents)} />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10, paddingVertical: 4 }}>
           <Text style={{ color: cor.tinta, fontWeight: '700', flex: 1 }}>Cobrar os 10% de serviço</Text>
-          <Chave ligado={k.taxaPct > 0} onChange={(v) => servico(v ? 10 : 0)} />
+          {paga ? <Text style={{ color: cor.suave, fontWeight: '700' }}>{k.taxaPct > 0 ? 'Cobrado' : 'Isento'}</Text> : <Chave ligado={k.taxaPct > 0} onChange={(v) => servico(v ? 10 : 0)} />}
         </View>
         <View style={{ height: 1, backgroundColor: cor.linha, marginVertical: 8 }} />
         <Linha t="Total" v={brl(k.totalCents)} forte />
