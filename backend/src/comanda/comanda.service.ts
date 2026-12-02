@@ -1,0 +1,220 @@
+import { Injectable } from '@nestjs/common';
+import { randomBytes } from 'node:crypto';
+import { Prisma } from '../generated/prisma/client';
+import { erro } from '../common/erro';
+import { BLOQUEIO_MINUTOS, MAX_TENTATIVAS, calcularConta, limiteDaLeva, validarPedido, type ItemCatalogo, type ItemSolicitado } from '../domain/regras';
+import { EventosService } from '../eventos/eventos.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+type Tx = Prisma.TransactionClient;
+
+@Injectable()
+export class ComandaService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly eventos: EventosService,
+  ) {}
+
+  /** QR escaneado: só confirma que o QR existe e registra o evento. Não revela dados da comanda. */
+  async abrirQr(qrToken: string) {
+    const comanda = await this.prisma.comanda.findUnique({ where: { qrToken } });
+    if (!comanda) throw erro(404, 'QR_INVALIDO', 'Esse QR não é de uma comanda válida.');
+    await this.eventos.registrar({ tipo: 'qr_escaneado', comandaId: comanda.id, mesa: comanda.mesa, tela: 'cliente' });
+    return this.situacaoBloqueio(comanda);
+  }
+
+  private situacaoBloqueio(c: { tentativasErradas: number; bloqueadaAte: Date | null }) {
+    const agora = Date.now();
+    const bloqueada = !!c.bloqueadaAte && c.bloqueadaAte.getTime() > agora;
+    return {
+      bloqueada,
+      bloqueadaAte: bloqueada ? c.bloqueadaAte!.toISOString() : null,
+      tentativasRestantes: Math.max(0, MAX_TENTATIVAS - c.tentativasErradas),
+    };
+  }
+
+  async validar(qrToken: string, digitos: string) {
+    const comanda = await this.prisma.comanda.findUnique({ where: { qrToken } });
+    if (!comanda) throw erro(404, 'QR_INVALIDO', 'Esse QR não é de uma comanda válida.');
+    const base = { comandaId: comanda.id, mesa: comanda.mesa, tela: 'cliente' as const };
+
+    const sit = this.situacaoBloqueio(comanda);
+    if (sit.bloqueada) {
+      throw erro(423, 'BLOQUEADA', 'Comanda bloqueada por tentativas erradas. Chame o atendente.');
+    }
+    if (typeof digitos !== 'string' || !/^\d{4}$/.test(digitos)) {
+      throw erro(400, 'DIGITOS_INVALIDOS', 'Digite os 4 últimos dígitos do telefone.');
+    }
+
+    if (digitos !== comanda.telefoneFinal) {
+      const tentativas = comanda.tentativasErradas + 1;
+      const bloquear = tentativas >= MAX_TENTATIVAS;
+      await this.prisma.comanda.update({
+        where: { id: comanda.id },
+        data: { tentativasErradas: tentativas, bloqueadaAte: bloquear ? new Date(Date.now() + BLOQUEIO_MINUTOS * 60_000) : null },
+      });
+      await this.eventos.registrar({ ...base, tipo: bloquear ? 'comanda_bloqueada' : 'validacao_erro', dados: { tentativa: tentativas } });
+      if (bloquear) throw erro(423, 'BLOQUEADA', 'Comanda bloqueada por tentativas erradas. Chame o atendente.');
+      throw erro(401, 'DIGITOS_ERRADOS', `Número incorreto. Restam ${MAX_TENTATIVAS - tentativas} tentativas.`);
+    }
+
+    await this.prisma.comanda.update({ where: { id: comanda.id }, data: { tentativasErradas: 0, bloqueadaAte: null } });
+    const token = randomBytes(24).toString('hex');
+    await this.prisma.sessao.create({ data: { token, comandaId: comanda.id } });
+    await this.eventos.registrar({ ...base, tipo: 'validacao_ok' });
+    return { sessao: token };
+  }
+
+  async cardapio(comandaId: string) {
+    const comanda = await this.prisma.comanda.findUniqueOrThrow({ where: { id: comandaId } });
+    const itens = await this.prisma.item.findMany({ orderBy: [{ ordemCategoria: 'asc' }, { ordem: 'asc' }] });
+    const categorias: { nome: string; estacao: string; itens: unknown[] }[] = [];
+    for (const i of itens) {
+      const incluso = i.perfisIncluso.includes(comanda.perfilId);
+      if (i.precoCents === null && !incluso) continue; // item exclusivo de outro perfil
+      let cat = categorias[categorias.length - 1];
+      if (!cat || cat.nome !== i.categoria) {
+        cat = { nome: i.categoria, estacao: i.estacao, itens: [] };
+        categorias.push(cat);
+      }
+      cat.itens.push({
+        id: i.id,
+        nome: i.nome,
+        descricao: i.descricao,
+        precoCents: i.precoCents,
+        incluso,
+        maxPorPessoaRodizio: incluso ? i.maxPorPessoaRodizio : null,
+      });
+    }
+    return { categorias };
+  }
+
+  private async levaAberta(db: Tx | PrismaService, comandaId: string): Promise<boolean> {
+    const n = await db.ticket.count({
+      where: { comandaId, estacao: 'COZINHA', status: { not: 'SAIU' }, pedido: { temRodizio: true } },
+    });
+    return n > 0;
+  }
+
+  async estado(comandaId: string) {
+    const comanda = await this.prisma.comanda.findUniqueOrThrow({ where: { id: comandaId }, include: { perfil: true } });
+    const pedidos = await this.prisma.pedido.findMany({
+      where: { comandaId },
+      orderBy: { numero: 'desc' },
+      include: { itens: true, tickets: true },
+    });
+    const levaAberta = await this.levaAberta(this.prisma, comandaId);
+    const jaNaLeva = pedidos.filter((p) => p.temRodizio && p.tickets.some((t) => t.estacao === 'COZINHA' && t.status !== 'SAIU'));
+    const levaUsados = jaNaLeva.reduce((s, p) => s + p.itens.filter((i) => i.incluso).reduce((a, i) => a + i.qtd, 0), 0);
+    return {
+      mesa: comanda.mesa,
+      cliente: comanda.clienteNome,
+      perfil: { id: comanda.perfil.id, nome: comanda.perfil.nome },
+      pessoas: comanda.pessoas,
+      leva: { limite: limiteDaLeva(comanda.pessoas), aberta: levaAberta, usados: levaUsados },
+      pedidos: pedidos.map((p) => ({
+        id: p.id,
+        numero: p.numero,
+        criadoEm: p.criadoEm,
+        temRodizio: p.temRodizio,
+        status: statusGeral(p.tickets.map((t) => t.status)),
+        tickets: p.tickets.map((t) => ({ estacao: t.estacao, status: t.status })),
+        itens: p.itens.map((i) => ({ nome: i.nome, qtd: i.qtd, incluso: i.incluso })),
+      })),
+    };
+  }
+
+  async conta(comandaId: string, registrarEvento = false) {
+    const comanda = await this.prisma.comanda.findUniqueOrThrow({ where: { id: comandaId }, include: { perfil: true } });
+    const itens = await this.prisma.pedidoItem.findMany({ where: { pedido: { comandaId } }, orderBy: { pedido: { numero: 'asc' } } });
+    // agrupa por item + condição para a conta ficar enxuta
+    const mapa = new Map<string, { nome: string; qtd: number; precoUnitCents: number; incluso: boolean }>();
+    for (const i of itens) {
+      const k = `${i.itemId}|${i.incluso}`;
+      const atual = mapa.get(k);
+      if (atual) atual.qtd += i.qtd;
+      else mapa.set(k, { nome: i.nome, qtd: i.qtd, precoUnitCents: i.precoUnitCents, incluso: i.incluso });
+    }
+    const conta = calcularConta(comanda.perfil, comanda.pessoas, [...mapa.values()], comanda.taxaServicoPct);
+    if (registrarEvento) {
+      await this.eventos.registrar({ tipo: 'conta_consultada', comandaId, mesa: comanda.mesa, tela: 'cliente', dados: { totalCents: conta.totalCents } });
+    }
+    return conta;
+  }
+
+  async criarPedido(comandaId: string, solicitados: ItemSolicitado[]) {
+    const res = await this.prisma.$transaction(async (tx) => {
+      // trava a comanda: se dois celulares enviarem juntos, o primeiro vence e o segundo vê "leva aberta"
+      await tx.$queryRaw`SELECT id FROM "Comanda" WHERE id = ${comandaId} FOR UPDATE`;
+      const comanda = await tx.comanda.findUniqueOrThrow({ where: { id: comandaId } });
+
+      const ids = [...new Set((Array.isArray(solicitados) ? solicitados : []).map((s) => String(s?.itemId)))];
+      const rows = await tx.item.findMany({ where: { id: { in: ids } } });
+      const catalogo = new Map<string, ItemCatalogo>(rows.map((r) => [r.id, r]));
+
+      const anteriores = await tx.pedidoItem.groupBy({
+        by: ['itemId'],
+        where: { pedido: { comandaId }, incluso: true },
+        _sum: { qtd: true },
+      });
+      const jaPedidoRodizio = Object.fromEntries(anteriores.map((a) => [a.itemId, a._sum.qtd ?? 0]));
+
+      const r = validarPedido(solicitados, catalogo, {
+        perfilId: comanda.perfilId,
+        pessoas: comanda.pessoas,
+        levaAberta: await this.levaAberta(tx, comandaId),
+        jaPedidoRodizio,
+      });
+      if (!r.ok) return { recusa: r, mesa: comanda.mesa };
+
+      const numero = (await tx.pedido.count({ where: { comandaId } })) + 1;
+      const pedido = await tx.pedido.create({ data: { comandaId, numero, temRodizio: r.rodizioQtd > 0 } });
+
+      // um ticket por tela (cozinha e/ou bar), cada um com o seu status
+      const estacaoDe = new Map(rows.map((x) => [x.id, x.estacao]));
+      const porEstacao = new Map<'COZINHA' | 'BAR', typeof r.itens>();
+      for (const i of r.itens) {
+        const est = estacaoDe.get(i.itemId)!;
+        porEstacao.set(est, [...(porEstacao.get(est) ?? []), i]);
+      }
+      for (const [estacao, itens] of porEstacao) {
+        const ticket = await tx.ticket.create({ data: { pedidoId: pedido.id, comandaId, estacao } });
+        await tx.pedidoItem.createMany({
+          data: itens.map((i) => ({
+            pedidoId: pedido.id,
+            ticketId: ticket.id,
+            itemId: i.itemId,
+            nome: i.nome,
+            qtd: i.qtd,
+            precoUnitCents: i.precoUnitCents,
+            incluso: i.incluso,
+            estacao,
+          })),
+        });
+      }
+
+      const base = { comandaId, mesa: comanda.mesa, pedidoId: pedido.id, tela: 'cliente' as const };
+      if (r.rodizioQtd > 0) {
+        await this.eventos.registrar({ ...base, tipo: 'leva_enviada', dados: { qtd: r.rodizioQtd, itens: r.itens.filter((i) => i.incluso).map((i) => ({ nome: i.nome, qtd: i.qtd })) } }, tx);
+      }
+      const fora = r.itens.filter((i) => !i.incluso);
+      if (fora.length > 0) {
+        await this.eventos.registrar({ ...base, tipo: 'item_fora_enviado', dados: { itens: fora.map((i) => ({ nome: i.nome, qtd: i.qtd, precoUnitCents: i.precoUnitCents })) } }, tx);
+      }
+      return { pedidoId: pedido.id, numero };
+    });
+    if ('recusa' in res && res.recusa && !res.recusa.ok) {
+      // fora da transação: o rollback não pode apagar o registro da recusa
+      const { recusa, mesa } = res;
+      await this.eventos.registrar({ tipo: 'pedido_recusado', comandaId, mesa, tela: 'cliente', dados: { codigo: recusa.codigo } });
+      throw erro(recusa.codigo === 'LEVA_ABERTA' ? 409 : 422, recusa.codigo, recusa.mensagem);
+    }
+    return res;
+  }
+}
+
+export function statusGeral(status: ('NOVO' | 'CONFIRMADO' | 'SAIU')[]): 'NOVO' | 'CONFIRMADO' | 'SAIU' {
+  if (status.length > 0 && status.every((s) => s === 'SAIU')) return 'SAIU';
+  if (status.every((s) => s === 'NOVO')) return 'NOVO';
+  return 'CONFIRMADO';
+}

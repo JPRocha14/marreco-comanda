@@ -1,0 +1,125 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Estacao {
+  COZINHA
+  BAR
+}
+
+enum StatusTicket {
+  NOVO
+  CONFIRMADO
+  SAIU
+}
+
+model Perfil {
+  id         String    @id
+  nome       String
+  precoCents Int
+  comandas   Comanda[]
+}
+
+model Item {
+  id                  String @id
+  nome                String
+  descricao           String?
+  categoria           String
+  ordemCategoria      Int
+  ordem               Int
+  precoCents          Int?
+  estacao             Estacao
+  perfisIncluso       String[]
+  maxPorPessoaRodizio Int?
+}
+
+model Comanda {
+  id                String    @id @default(uuid())
+  qrToken           String    @unique
+  mesa              Int
+  clienteNome       String
+  telefoneFinal     String
+  perfilId          String
+  perfil            Perfil    @relation(fields: [perfilId], references: [id])
+  pessoas           Int       @default(1)
+  taxaServicoPct    Int       @default(10)
+  tentativasErradas Int       @default(0)
+  bloqueadaAte      DateTime?
+  criadaEm          DateTime  @default(now())
+  sessoes           Sessao[]
+  pedidos           Pedido[]
+  tickets           Ticket[]
+  eventos           Evento[]
+}
+
+model Sessao {
+  token     String   @id
+  comandaId String
+  comanda   Comanda  @relation(fields: [comandaId], references: [id], onDelete: Cascade)
+  criadaEm  DateTime @default(now())
+}
+
+model Pedido {
+  id         String       @id @default(uuid())
+  comandaId  String
+  comanda    Comanda      @relation(fields: [comandaId], references: [id], onDelete: Cascade)
+  numero     Int
+  temRodizio Boolean      @default(false)
+  criadoEm   DateTime     @default(now())
+  itens      PedidoItem[]
+  tickets    Ticket[]
+
+  @@unique([comandaId, numero])
+}
+
+model Ticket {
+  id           String       @id @default(uuid())
+  pedidoId     String
+  pedido       Pedido       @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  comandaId    String
+  comanda      Comanda      @relation(fields: [comandaId], references: [id], onDelete: Cascade)
+  estacao      Estacao
+  status       StatusTicket @default(NOVO)
+  criadoEm     DateTime     @default(now())
+  confirmadoEm DateTime?
+  saiuEm       DateTime?
+  itens        PedidoItem[]
+
+  @@index([estacao, status])
+}
+
+model PedidoItem {
+  id             String  @id @default(uuid())
+  pedidoId       String
+  pedido         Pedido  @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  ticketId       String
+  ticket         Ticket  @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  itemId         String
+  nome           String
+  qtd            Int
+  precoUnitCents Int
+  incluso        Boolean @default(false)
+  estacao        Estacao
+}
+
+model Evento {
+  id        String    @id @default(uuid())
+  tipo      String
+  comandaId String?
+  comanda   Comanda?  @relation(fields: [comandaId], references: [id], onDelete: Cascade)
+  pedidoId  String?
+  ticketId  String?
+  mesa      Int?
+  tela      String?
+  dados     Json?
+  criadoEm  DateTime  @default(now())
+
+  @@index([tipo, criadoEm])
+  @@index([comandaId])
+}

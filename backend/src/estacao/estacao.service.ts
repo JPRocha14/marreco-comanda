@@ -1,0 +1,74 @@
+import { Injectable } from '@nestjs/common';
+import { erro } from '../common/erro';
+import { proximoStatus } from '../domain/regras';
+import { EventosService } from '../eventos/eventos.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+export const ESTACOES = { cozinha: 'COZINHA', bar: 'BAR' } as const;
+export type NomeEstacao = keyof typeof ESTACOES;
+
+@Injectable()
+export class EstacaoService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly eventos: EventosService,
+  ) {}
+
+  private estacao(nome: string) {
+    const e = ESTACOES[nome as NomeEstacao];
+    if (!e) throw erro(404, 'ESTACAO_INVALIDA', 'Tela inexistente.');
+    return e;
+  }
+
+  async listar(nome: string) {
+    const estacao = this.estacao(nome);
+    const incluir = { itens: true, comanda: true, pedido: true };
+    const abertos = await this.prisma.ticket.findMany({
+      where: { estacao, status: { in: ['NOVO', 'CONFIRMADO'] } },
+      orderBy: { criadoEm: 'asc' },
+      include: incluir,
+    });
+    const saiu = await this.prisma.ticket.findMany({ where: { estacao, status: 'SAIU' }, orderBy: { saiuEm: 'desc' }, take: 10, include: incluir });
+    const fmt = (t: (typeof abertos)[number]) => ({
+      id: t.id,
+      status: t.status,
+      mesa: t.comanda.mesa,
+      cliente: t.comanda.clienteNome,
+      pedidoNumero: t.pedido.numero,
+      criadoEm: t.criadoEm,
+      confirmadoEm: t.confirmadoEm,
+      saiuEm: t.saiuEm,
+      itens: t.itens.map((i) => ({ nome: i.nome, qtd: i.qtd, incluso: i.incluso })),
+    });
+    return {
+      novos: abertos.filter((t) => t.status === 'NOVO').map(fmt),
+      confirmados: abertos.filter((t) => t.status === 'CONFIRMADO').map(fmt),
+      sairam: saiu.map(fmt),
+    };
+  }
+
+  async avancar(ticketId: string, acao: 'confirmar' | 'saiu') {
+    const ticket = await this.prisma.ticket.findUnique({ where: { id: ticketId }, include: { comanda: true } });
+    if (!ticket) throw erro(404, 'TICKET_INEXISTENTE', 'Pedido não encontrado.');
+    const novo = proximoStatus(ticket.status, acao);
+    if (!novo) throw erro(409, 'STATUS_INVALIDO', 'Esse pedido já mudou de etapa. Atualize a tela.');
+
+    // troca condicional: duas telas tocando juntas não pulam etapa
+    const agora = new Date();
+    const r = await this.prisma.ticket.updateMany({
+      where: { id: ticketId, status: ticket.status },
+      data: novo === 'CONFIRMADO' ? { status: novo, confirmadoEm: agora } : { status: novo, saiuEm: agora },
+    });
+    if (r.count === 0) throw erro(409, 'STATUS_INVALIDO', 'Esse pedido já mudou de etapa. Atualize a tela.');
+
+    await this.eventos.registrar({
+      tipo: novo === 'CONFIRMADO' ? 'pedido_confirmado' : 'pedido_saiu',
+      comandaId: ticket.comandaId,
+      mesa: ticket.comanda.mesa,
+      pedidoId: ticket.pedidoId,
+      ticketId,
+      tela: ticket.estacao === 'BAR' ? 'bar' : 'cozinha',
+    });
+    return { id: ticketId, status: novo };
+  }
+}

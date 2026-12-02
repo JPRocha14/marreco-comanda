@@ -1,0 +1,1798 @@
+{
+ "perfis": [
+  {
+   "id": "mini-entradinhas",
+   "nome": "Rodízio Mini Burger + Entradinhas",
+   "precoCents": 8290
+  },
+  {
+   "id": "mini-fritas",
+   "nome": "Rodízio Mini Burger + Fritas",
+   "precoCents": 7290
+  },
+  {
+   "id": "mini-infantil",
+   "nome": "Rodízio Mini Burger Infantil",
+   "precoCents": 3990
+  }
+ ],
+ "itens": [
+  {
+   "id": "mini-burger-lord",
+   "nome": "Mini Burger Lord",
+   "descricao": "Burger, queijo prato, bacon, cebola caramelizada e aioli",
+   "categoria": "Mini-Burgers",
+   "ordemCategoria": 1,
+   "precoCents": 1320,
+   "estacao": "COZINHA",
+   "perfisIncluso": [
+    "mini-entradinhas",
+    "mini-fritas"
+   ],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "mini-burger-big-raiz",
+   "nome": "Mini Burger Big Raiz",
+   "descricao": "Blend, cheddar, cebola, alface e molho Big Raiz",
+   "categoria": "Mini-Burgers",
+   "ordemCategoria": 1,
+   "precoCents": 1260,
+   "estacao": "COZINHA",
+   "perfisIncluso": [
+    "mini-entradinhas",
+    "mini-fritas"
+   ],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "mini-burger-the-dark",
+   "nome": "Mini Burger The Dark",
+   "descricao": "Burger, catupiry, bacon e cebola caramelizada",
+   "categoria": "Mini-Burgers",
+   "ordemCategoria": 1,
+   "precoCents": 1320,
+   "estacao": "COZINHA",
+   "perfisIncluso": [
+    "mini-entradinhas",
+    "mini-fritas"
+   ],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "mini-burger-cheddar",
+   "nome": "Mini Burger Cheddar",
+   "descricao": "Burger, melt de cheddar, bacon e cebola caramelizada",
+   "categoria": "Mini-Burgers",
+   "ordemCategoria": 1,
+   "precoCents": 1280,
+   "estacao": "COZINHA",
+   "perfisIncluso": [
+    "mini-entradinhas",
+    "mini-fritas"
+   ],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "mini-burger-gorgon-crispy",
+   "nome": "Mini Burger Gorgon Crispy",
+   "descricao": "Burger, gorgonzola, cebola crispy e mel",
+   "categoria": "Mini-Burgers",
+   "ordemCategoria": 1,
+   "precoCents": 1250,
+   "estacao": "COZINHA",
+   "perfisIncluso": [
+    "mini-entradinhas",
+    "mini-fritas"
+   ],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "mini-burger-salad",
+   "nome": "Mini Burger Salad",
+   "descricao": "Burger, cheddar, alface, tomate e aioli",
+   "categoria": "Mini-Burgers",
+   "ordemCategoria": 1,
+   "precoCents": 1360,
+   "estacao": "COZINHA",
+   "perfisIncluso": [
+    "mini-entradinhas",
+    "mini-fritas"
+   ],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "mini-burger-cheese",
+   "nome": "Mini Burger Cheese",
+   "descricao": "Burger, queijo prato e aioli",
+   "categoria": "Mini-Burgers",
+   "ordemCategoria": 1,
+   "precoCents": 1100,
+   "estacao": "COZINHA",
+   "perfisIncluso": [
+    "mini-entradinhas",
+    "mini-fritas"
+   ],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "mini-burger-cheese-bacon",
+   "nome": "Mini Burger Cheese Bacon",
+   "descricao": "Burger, queijo prato e aioli",
+   "categoria": "Mini-Burgers",
+   "ordemCategoria": 1,
+   "precoCents": 1200,
+   "estacao": "COZINHA",
+   "perfisIncluso": [
+    "mini-entradinhas",
+    "mini-fritas"
+   ],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "mini-burger-crispy-bacon",
+   "nome": "Mini Burger Crispy Bacon",
+   "descricao": "Blend, cebola crispy, bacon, cheddar e aioli",
+   "categoria": "Mini-Burgers",
+   "ordemCategoria": 1,
+   "precoCents": 1360,
+   "estacao": "COZINHA",
+   "perfisIncluso": [
+    "mini-entradinhas",
+    "mini-fritas"
+   ],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "mini-burger-chimi",
+   "nome": "Mini Burger Chimi",
+   "descricao": "Burger, queijo prato, aioli e chimichurri",
+   "categoria": "Mini-Burgers",
+   "ordemCategoria": 1,
+   "precoCents": 1200,
+   "estacao": "COZINHA",
+   "perfisIncluso": [
+    "mini-entradinhas",
+    "mini-fritas"
+   ],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "mini-burger-salad-bacon",
+   "nome": "Mini Burger Salad Bacon",
+   "descricao": "Blend, cheddar, alface, tomate, aioli e bacon",
+   "categoria": "Mini-Burgers",
+   "ordemCategoria": 1,
+   "precoCents": 1220,
+   "estacao": "COZINHA",
+   "perfisIncluso": [
+    "mini-entradinhas",
+    "mini-fritas"
+   ],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "batata-frita",
+   "nome": "Batata Frita",
+   "descricao": null,
+   "categoria": "Entradinhas",
+   "ordemCategoria": 2,
+   "precoCents": 1990,
+   "estacao": "COZINHA",
+   "perfisIncluso": [
+    "mini-entradinhas",
+    "mini-fritas"
+   ],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "linguica-de-costela-angus",
+   "nome": "Linguiça de Costela Angus",
+   "descricao": null,
+   "categoria": "Entradinhas",
+   "ordemCategoria": 2,
+   "precoCents": 3300,
+   "estacao": "COZINHA",
+   "perfisIncluso": [
+    "mini-entradinhas"
+   ],
+   "maxPorPessoaRodizio": 1
+  },
+  {
+   "id": "fritas-da-casa",
+   "nome": "Fritas da Casa",
+   "descricao": null,
+   "categoria": "Entradinhas",
+   "ordemCategoria": 2,
+   "precoCents": 1990,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "fritas-master",
+   "nome": "Fritas Master",
+   "descricao": null,
+   "categoria": "Entradinhas",
+   "ordemCategoria": 2,
+   "precoCents": 3200,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "pote-de-maionese-aioli",
+   "nome": "Pote de Maionese Aioli",
+   "descricao": null,
+   "categoria": "Entradinhas",
+   "ordemCategoria": 2,
+   "precoCents": 380,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "casquinha-de-siri",
+   "nome": "Casquinha de Siri",
+   "descricao": null,
+   "categoria": "Entradinhas",
+   "ordemCategoria": 2,
+   "precoCents": 3900,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "bolinho-de-mandioca",
+   "nome": "Bolinho de Mandioca",
+   "descricao": null,
+   "categoria": "Entradinhas",
+   "ordemCategoria": 2,
+   "precoCents": 4690,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "bolinho-de-mandioca-com-carne-seca",
+   "nome": "Bolinho de Mandioca com Carne Seca",
+   "descricao": null,
+   "categoria": "Entradinhas",
+   "ordemCategoria": 2,
+   "precoCents": 4080,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "almofadinhas-de-gouda",
+   "nome": "Almofadinhas de Gouda",
+   "descricao": null,
+   "categoria": "Entradinhas",
+   "ordemCategoria": 2,
+   "precoCents": 3970,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "coxinha-de-frango",
+   "nome": "Coxinha de Frango",
+   "descricao": null,
+   "categoria": "Entradinhas",
+   "ordemCategoria": 2,
+   "precoCents": 2650,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "pastel-3-queijos",
+   "nome": "Pastel 3 Queijos",
+   "descricao": null,
+   "categoria": "Pastéis",
+   "ordemCategoria": 3,
+   "precoCents": 3600,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "pastel-de-camarao-com-catupiry",
+   "nome": "Pastel de Camarão com Catupiry",
+   "descricao": null,
+   "categoria": "Pastéis",
+   "ordemCategoria": 3,
+   "precoCents": 4100,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "pastel-de-costela-com-gorgonzola",
+   "nome": "Pastel de Costela com Gorgonzola",
+   "descricao": null,
+   "categoria": "Pastéis",
+   "ordemCategoria": 3,
+   "precoCents": 3450,
+   "estacao": "COZINHA",
+   "perfisIncluso": [
+    "mini-entradinhas"
+   ],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "pastel-de-costela-com-requeijao",
+   "nome": "Pastel de Costela com Requeijão",
+   "descricao": null,
+   "categoria": "Pastéis",
+   "ordemCategoria": 3,
+   "precoCents": 3450,
+   "estacao": "COZINHA",
+   "perfisIncluso": [
+    "mini-entradinhas"
+   ],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "pastel-de-nutella",
+   "nome": "Pastel de Nutella",
+   "descricao": "Sabor provisório, confirmar com o Marreco",
+   "categoria": "Pastéis",
+   "ordemCategoria": 3,
+   "precoCents": null,
+   "estacao": "COZINHA",
+   "perfisIncluso": [
+    "mini-entradinhas"
+   ],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "pastel-de-doce-de-leite",
+   "nome": "Pastel de Doce de Leite",
+   "descricao": "Sabor provisório, confirmar com o Marreco",
+   "categoria": "Pastéis",
+   "ordemCategoria": 3,
+   "precoCents": null,
+   "estacao": "COZINHA",
+   "perfisIncluso": [
+    "mini-entradinhas"
+   ],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "pastel-de-chocolate-ao-leite",
+   "nome": "Pastel de Chocolate ao Leite",
+   "descricao": "Sabor provisório, confirmar com o Marreco",
+   "categoria": "Pastéis",
+   "ordemCategoria": 3,
+   "precoCents": null,
+   "estacao": "COZINHA",
+   "perfisIncluso": [
+    "mini-entradinhas"
+   ],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "pastel-de-romeu-e-julieta",
+   "nome": "Pastel de Romeu e Julieta",
+   "descricao": "Sabor provisório, confirmar com o Marreco",
+   "categoria": "Pastéis",
+   "ordemCategoria": 3,
+   "precoCents": null,
+   "estacao": "COZINHA",
+   "perfisIncluso": [
+    "mini-entradinhas"
+   ],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "burger-cheddar-onion",
+   "nome": "Burger Cheddar Onion",
+   "descricao": "180 g grelhado em fogo alto, cheddar fatiado, onion rings e barbecue da casa",
+   "categoria": "Burgers",
+   "ordemCategoria": 4,
+   "precoCents": 4000,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "burger-crispy-bacon",
+   "nome": "Burger Crispy Bacon",
+   "descricao": "180 g grelhado em fogo alto, cheddar, bacon, cebola crispy e aioli",
+   "categoria": "Burgers",
+   "ordemCategoria": 4,
+   "precoCents": 4000,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "burger-gorgon-crispy",
+   "nome": "Burger Gorgon Crispy",
+   "descricao": "Pão brioche, blend de 180 g, melt de gorgonzola, cebola crispy e mel",
+   "categoria": "Burgers",
+   "ordemCategoria": 4,
+   "precoCents": 4000,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "burger-novo-lord",
+   "nome": "Burger Novo Lord",
+   "descricao": "Angus 180 g, queijo prato, molho Raiz, cebola caramelizada e bacon, no pão de batata",
+   "categoria": "Burgers",
+   "ordemCategoria": 4,
+   "precoCents": 4000,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "burger-turbo",
+   "nome": "Burger Turbo",
+   "descricao": "Angus 180 g, 110 g de mussarela empanada no panko, maionese da casa, bacon e barbecue",
+   "categoria": "Burgers",
+   "ordemCategoria": 4,
+   "precoCents": 4500,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "burger-cheese-burger",
+   "nome": "Burger Cheese Burger",
+   "descricao": "Pão de batata, angus 180 g, queijo prato e maionese da casa",
+   "categoria": "Burgers",
+   "ordemCategoria": 4,
+   "precoCents": 3650,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "burger-cheese-bacon",
+   "nome": "Burger Cheese Bacon",
+   "descricao": "Pão de batata, angus 180 g, queijo prato, maionese da casa e bacon",
+   "categoria": "Burgers",
+   "ordemCategoria": 4,
+   "precoCents": 4000,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "burger-cheeseburgacao",
+   "nome": "Burger Cheeseburgação",
+   "descricao": "Pão de batata, duplo blend de 180 g, 4 fatias de queijo prato e maionese da casa",
+   "categoria": "Burgers",
+   "ordemCategoria": 4,
+   "precoCents": 4500,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "burger-gorgon-panceta",
+   "nome": "Burger Gorgon Panceta",
+   "descricao": "180 g, panceta suína defumada desfiada com barbecue de melaço e creme gorgonzola",
+   "categoria": "Burgers",
+   "ordemCategoria": 4,
+   "precoCents": 4000,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "burger-the-dark",
+   "nome": "Burger The Dark",
+   "descricao": "Pão de batata, cebola caramelizada, angus 180 g, bacon e catupiry",
+   "categoria": "Burgers",
+   "ordemCategoria": 4,
+   "precoCents": 4000,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "cheddar-burger",
+   "nome": "Cheddar Burger",
+   "descricao": "Pão de batata, angus 180 g, cheddar, bacon e cebola caramelizada",
+   "categoria": "Burgers",
+   "ordemCategoria": 4,
+   "precoCents": 4000,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "arroz-de-polvo-m",
+   "nome": "Arroz de Polvo (M)",
+   "descricao": "Arroz no caldo do polvo, com azeite de dendê, leite de coco e iguarias",
+   "categoria": "Pratos Especiais",
+   "ordemCategoria": 5,
+   "precoCents": 8400,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "arroz-de-polvo-g",
+   "nome": "Arroz de Polvo (G)",
+   "descricao": "Arroz no caldo do polvo, com azeite de dendê, leite de coco e iguarias",
+   "categoria": "Pratos Especiais",
+   "ordemCategoria": 5,
+   "precoCents": 16500,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "arroz-de-polvo-com-camarao-m",
+   "nome": "Arroz de Polvo com Camarão (M)",
+   "descricao": "Arroz no caldo de polvo com dendê, leite de coco, camarões e tentáculos de polvo. 800 g",
+   "categoria": "Pratos Especiais",
+   "ordemCategoria": 5,
+   "precoCents": 6900,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "arroz-de-polvo-com-camarao-g",
+   "nome": "Arroz de Polvo com Camarão (G)",
+   "descricao": "Arroz no caldo de polvo com dendê, leite de coco, camarões e tentáculos de polvo. 800 g",
+   "categoria": "Pratos Especiais",
+   "ordemCategoria": 5,
+   "precoCents": 13000,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "bobo-de-camarao",
+   "nome": "Bobó de Camarão",
+   "descricao": "300 g",
+   "categoria": "Pratos Especiais",
+   "ordemCategoria": 5,
+   "precoCents": 6000,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "salada-de-polvo",
+   "nome": "Salada de Polvo",
+   "descricao": "Polvo, tomate, cebola, ervas finas, vinagre e azeite, com pão tostado. 240 g",
+   "categoria": "Pratos Especiais",
+   "ordemCategoria": 5,
+   "precoCents": 6400,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "vinagrete-de-frutos-do-mar",
+   "nome": "Vinagrete de Frutos do Mar",
+   "descricao": "Polvo, camarão, tomate, cebola, ervas finas, vinagre e azeite, com pão tostado. 240 g",
+   "categoria": "Pratos Especiais",
+   "ordemCategoria": 5,
+   "precoCents": 5400,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "camarao-ao-molho-gorgonzola",
+   "nome": "Camarão ao Molho Gorgonzola",
+   "descricao": "Camarões grelhados com molho gorgonzola e brioche tostado. 350 g",
+   "categoria": "Pratos Especiais",
+   "ordemCategoria": 5,
+   "precoCents": 6990,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "camarao-ao-alho-e-oleo",
+   "nome": "Camarão ao Alho e Óleo",
+   "descricao": "Camarões 31/35 salteados no alho e óleo. 300 g",
+   "categoria": "Pratos Especiais",
+   "ordemCategoria": 5,
+   "precoCents": 3900,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "camarao-empanado",
+   "nome": "Camarão Empanado",
+   "descricao": "Camarões 31/35 empanados no panko. 200 g",
+   "categoria": "Pratos Especiais",
+   "ordemCategoria": 5,
+   "precoCents": 4800,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "escondidinho-de-camarao",
+   "nome": "Escondidinho de Camarão",
+   "descricao": "Camarões grelhados com pirão de aipim cremoso e queijo maçaricado. 450 g e 350 g, como no site",
+   "categoria": "Escondidinhos",
+   "ordemCategoria": 6,
+   "precoCents": 4480,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "escondidinho-de-fumeiro",
+   "nome": "Escondidinho de Fumeiro",
+   "descricao": "Fumeiro grelhado com pirão de aipim cremoso e queijo maçaricado. 500 g",
+   "categoria": "Escondidinhos",
+   "ordemCategoria": 6,
+   "precoCents": 3900,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "escondidinho-de-carne-de-sol",
+   "nome": "Escondidinho de Carne de Sol",
+   "descricao": "Carne de sol grelhada com pirão de aipim cremoso e queijo maçaricado. 500 g",
+   "categoria": "Escondidinhos",
+   "ordemCategoria": 6,
+   "precoCents": 4000,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "escondidinho-de-frango",
+   "nome": "Escondidinho de Frango",
+   "descricao": "Frango grelhado com pirão de aipim cremoso e queijo maçaricado. 500 g",
+   "categoria": "Escondidinhos",
+   "ordemCategoria": 6,
+   "precoCents": 3990,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "escondidinho-de-coracao-de-frango",
+   "nome": "Escondidinho de Coração de Frango",
+   "descricao": "Coração de frango grelhado com pirão de aipim cremoso e queijo maçaricado. 500 g",
+   "categoria": "Escondidinhos",
+   "ordemCategoria": 6,
+   "precoCents": 3990,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "escondidinho-de-linguica-de-costela",
+   "nome": "Escondidinho de Linguiça de Costela",
+   "descricao": "Linguiça de costela com pirão de aipim cremoso e queijo maçaricado. 450 g",
+   "categoria": "Escondidinhos",
+   "ordemCategoria": 6,
+   "precoCents": 4100,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "escondidinho-de-camarao-alho-e-oleo",
+   "nome": "Escondidinho de Camarão Alho e Óleo",
+   "descricao": "Camarões fritos no alho e óleo com pirão de aipim cremoso e queijo maçaricado",
+   "categoria": "Escondidinhos",
+   "ordemCategoria": 6,
+   "precoCents": 4580,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "espetinho-de-coracao",
+   "nome": "Espetinho de Coração",
+   "descricao": "1 espetinho de 100 g, com farofa e vinagrete",
+   "categoria": "Grelhas e Espetos",
+   "ordemCategoria": 8,
+   "precoCents": 2080,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "espetinho-de-alcatra",
+   "nome": "Espetinho de Alcatra",
+   "descricao": "1 espetinho de 100 g, com farofa e vinagrete",
+   "categoria": "Grelhas e Espetos",
+   "ordemCategoria": 8,
+   "precoCents": 1980,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "espetinho-de-frango",
+   "nome": "Espetinho de Frango",
+   "descricao": "1 espetinho de 100 g, com farofa e vinagrete",
+   "categoria": "Grelhas e Espetos",
+   "ordemCategoria": 8,
+   "precoCents": 1980,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "espetinho-de-carneiro",
+   "nome": "Espetinho de Carneiro",
+   "descricao": "Novidade. Com farofa e vinagrete",
+   "categoria": "Grelhas e Espetos",
+   "ordemCategoria": 8,
+   "precoCents": 1980,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "espetinho-de-cupim",
+   "nome": "Espetinho de Cupim",
+   "descricao": "Novidade. Com vinagrete e farofa",
+   "categoria": "Grelhas e Espetos",
+   "ordemCategoria": 8,
+   "precoCents": 2400,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "file-com-farofa-e-vinagrete",
+   "nome": "Filé com Farofa e Vinagrete",
+   "descricao": "Bife de chorizo acebolado, com farofa da casa e vinagrete",
+   "categoria": "Grelhas e Espetos",
+   "ordemCategoria": 8,
+   "precoCents": 6850,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "file-com-fritas",
+   "nome": "Filé com Fritas",
+   "descricao": "Filé mignon 350 g e fritas 300 g",
+   "categoria": "Grelhas e Espetos",
+   "ordemCategoria": 8,
+   "precoCents": 8100,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "linguica-de-costela-4-unidades",
+   "nome": "Linguiça de Costela (4 unidades)",
+   "descricao": "4 linguiçinhas artesanais de costela angus, com farofa da casa e vinagrete",
+   "categoria": "Grelhas e Espetos",
+   "ordemCategoria": 8,
+   "precoCents": 3000,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "carne-do-sol-black-angus",
+   "nome": "Carne do Sol Black Angus",
+   "descricao": "Cubos de carne do sol grelhados com cebola, para 2 pessoas. Acompanha batata frita ou farofa com vinagrete",
+   "categoria": "Grelhas e Espetos",
+   "ordemCategoria": 8,
+   "precoCents": 7950,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "carne-do-sol-com-farofa-e-vinagrete",
+   "nome": "Carne do Sol com Farofa e Vinagrete",
+   "descricao": "Cubos de carne do sol grelhados com cebola, para 2 pessoas",
+   "categoria": "Grelhas e Espetos",
+   "ordemCategoria": 8,
+   "precoCents": 6900,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "fumeiro-c-fritas",
+   "nome": "Fumeiro C/Fritas",
+   "descricao": "Fumeiro refogado com cebola e fritas da casa, para 2 pessoas",
+   "categoria": "Grelhas e Espetos",
+   "ordemCategoria": 8,
+   "precoCents": 5900,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "fumeiro-com-farofa-e-vinagrete",
+   "nome": "Fumeiro com Farofa e Vinagrete",
+   "descricao": "Fumeiro refogado com cebola, farofa e vinagrete, para 2 pessoas",
+   "categoria": "Grelhas e Espetos",
+   "ordemCategoria": 8,
+   "precoCents": 5700,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "batata-com-nutella-e-m-m",
+   "nome": "Batata com Nutella e M&M",
+   "descricao": null,
+   "categoria": "Sobremesas",
+   "ordemCategoria": 9,
+   "precoCents": 4900,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "milk-shake-ninho-com-nutella-300ml",
+   "nome": "Milk Shake Ninho com Nutella 300ml",
+   "descricao": null,
+   "categoria": "Sobremesas",
+   "ordemCategoria": 9,
+   "precoCents": 2600,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "milk-shake-ovomaltine-300ml",
+   "nome": "Milk Shake Ovomaltine 300ml",
+   "descricao": null,
+   "categoria": "Sobremesas",
+   "ordemCategoria": 9,
+   "precoCents": 2600,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "caipi-2-limoes",
+   "nome": "Caipi 2 Limões",
+   "descricao": "Limão siciliano e taiti com xarope",
+   "categoria": "Happy Hour",
+   "ordemCategoria": 10,
+   "precoCents": 1390,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "caipirinha-tradicional",
+   "nome": "Caipirinha Tradicional",
+   "descricao": "Limão taiti, cachaça e xarope",
+   "categoria": "Happy Hour",
+   "ordemCategoria": 10,
+   "precoCents": 1290,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "caipiroska",
+   "nome": "Caipiroska",
+   "descricao": "Sabores: morango, limão e maracujá",
+   "categoria": "Happy Hour",
+   "ordemCategoria": 10,
+   "precoCents": 1390,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "gin-mule-dobrado",
+   "nome": "Gin Mule Dobrado",
+   "descricao": "Gin nacional, gengibre, limão e espuma cítrica",
+   "categoria": "Happy Hour",
+   "ordemCategoria": 10,
+   "precoCents": 3800,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "gin-tonica-dobrado",
+   "nome": "Gin Tônica Dobrado",
+   "descricao": "Promoção todos os dias",
+   "categoria": "Happy Hour",
+   "ordemCategoria": 10,
+   "precoCents": 3800,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "pato-mule-dobrado",
+   "nome": "Pato Mule Dobrado",
+   "descricao": "Vodka, cachaça, gengibre, limão e espuma cítrica",
+   "categoria": "Happy Hour",
+   "ordemCategoria": 10,
+   "precoCents": 3800,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "budweiser-330ml",
+   "nome": "Budweiser 330ml",
+   "descricao": "Long neck",
+   "categoria": "Cervejas",
+   "ordemCategoria": 11,
+   "precoCents": 1390,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "budweiser-330ml-zero",
+   "nome": "Budweiser 330ml Zero",
+   "descricao": "Long neck",
+   "categoria": "Cervejas",
+   "ordemCategoria": 11,
+   "precoCents": 1180,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "corona-long-neck",
+   "nome": "Corona Long Neck",
+   "descricao": "Long neck",
+   "categoria": "Cervejas",
+   "ordemCategoria": 11,
+   "precoCents": 1500,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "stella-pure-gold-long-neck",
+   "nome": "Stella Pure Gold Long Neck",
+   "descricao": "Long neck",
+   "categoria": "Cervejas",
+   "ordemCategoria": 11,
+   "precoCents": 1390,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "original-600ml",
+   "nome": "Original 600ml",
+   "descricao": "Garrafa 600 ml",
+   "categoria": "Cervejas",
+   "ordemCategoria": 11,
+   "precoCents": 1570,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "spaten-600ml",
+   "nome": "Spaten 600ml",
+   "descricao": "Garrafa 600 ml",
+   "categoria": "Cervejas",
+   "ordemCategoria": 11,
+   "precoCents": 1670,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "stella-600ml",
+   "nome": "Stella 600ml",
+   "descricao": "Garrafa 600 ml",
+   "categoria": "Cervejas",
+   "ordemCategoria": 11,
+   "precoCents": 1870,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "caipirinha-tradicional-2",
+   "nome": "Caipirinha Tradicional",
+   "descricao": null,
+   "categoria": "Drinks",
+   "ordemCategoria": 12,
+   "precoCents": 2000,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "caipiroska-de-morango",
+   "nome": "Caipiroska de Morango",
+   "descricao": null,
+   "categoria": "Drinks",
+   "ordemCategoria": 12,
+   "precoCents": 2000,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "caipiroska-de-limao",
+   "nome": "Caipiroska de Limão",
+   "descricao": null,
+   "categoria": "Drinks",
+   "ordemCategoria": 12,
+   "precoCents": 2000,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "caipiroska-de-limao-siciliano",
+   "nome": "Caipiroska de Limão Siciliano",
+   "descricao": null,
+   "categoria": "Drinks",
+   "ordemCategoria": 12,
+   "precoCents": 2000,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "caipiroska-importada-maracuja",
+   "nome": "Caipiroska Importada Maracujá",
+   "descricao": null,
+   "categoria": "Drinks",
+   "ordemCategoria": 12,
+   "precoCents": 3000,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "caipiroska-importada-morango",
+   "nome": "Caipiroska Importada Morango",
+   "descricao": null,
+   "categoria": "Drinks",
+   "ordemCategoria": 12,
+   "precoCents": 3000,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "aperol-spritz",
+   "nome": "Aperol Spritz",
+   "descricao": null,
+   "categoria": "Drinks",
+   "ordemCategoria": 12,
+   "precoCents": 2490,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "soda-italiana-de-gengibre",
+   "nome": "Soda Italiana de Gengibre",
+   "descricao": "Água tônica, fruta e gelo. Sabores: gengibre, maracujá e morango",
+   "categoria": "Drinks",
+   "ordemCategoria": 12,
+   "precoCents": 1600,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "soda-italiana-de-morango",
+   "nome": "Soda Italiana de Morango",
+   "descricao": null,
+   "categoria": "Drinks",
+   "ordemCategoria": 12,
+   "precoCents": 1600,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "sex-on-the-beach",
+   "nome": "Sex on the Beach",
+   "descricao": "Vodka nacional, xarope de grenadine, suco de laranja, licor de pêssego e gelo",
+   "categoria": "Drinks",
+   "ordemCategoria": 12,
+   "precoCents": 2500,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "tequila-sunrise",
+   "nome": "Tequila Sunrise",
+   "descricao": "Tequila, suco de laranja, grenadine e gelo",
+   "categoria": "Drinks",
+   "ordemCategoria": 12,
+   "precoCents": 2400,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "gin-tonica",
+   "nome": "Gin Tônica",
+   "descricao": null,
+   "categoria": "Drinks",
+   "ordemCategoria": 12,
+   "precoCents": 3400,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "gin-tonica-premium",
+   "nome": "Gin Tônica Premium",
+   "descricao": null,
+   "categoria": "Drinks",
+   "ordemCategoria": 12,
+   "precoCents": 3500,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "margarita",
+   "nome": "Margarita",
+   "descricao": "Tequila, limão, sal, gelo e triple sec. Tequila tradicional ou envelhecida",
+   "categoria": "Drinks",
+   "ordemCategoria": 12,
+   "precoCents": 2600,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "margarita-red",
+   "nome": "Margarita Red",
+   "descricao": "Margarita com xarope de morango. Tequila tradicional ou envelhecida",
+   "categoria": "Drinks",
+   "ordemCategoria": 12,
+   "precoCents": 3300,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "acapulco",
+   "nome": "Acapulco",
+   "descricao": "Tequila, suco de laranja, maracujá, gelo e grenadine",
+   "categoria": "Drinks",
+   "ordemCategoria": 12,
+   "precoCents": 2600,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "negroni",
+   "nome": "Negroni",
+   "descricao": "Campari, vermute rosso, gin importado, laranja e gelo",
+   "categoria": "Drinks",
+   "ordemCategoria": 12,
+   "precoCents": 2800,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "gin-mule-nacional",
+   "nome": "Gin Mule Nacional",
+   "descricao": null,
+   "categoria": "Drinks Autorais",
+   "ordemCategoria": 13,
+   "precoCents": 2400,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "gin-mule-importado",
+   "nome": "Gin Mule Importado",
+   "descricao": null,
+   "categoria": "Drinks Autorais",
+   "ordemCategoria": 13,
+   "precoCents": 3300,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "birita-do-rafa",
+   "nome": "Birita do Rafa",
+   "descricao": "Suco de laranja, xaropes de gengibre, hibisco, maracujá e caju, e espuma de gengibre",
+   "categoria": "Drinks Autorais",
+   "ordemCategoria": 13,
+   "precoCents": 2500,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "pato-mule",
+   "nome": "Pato Mule",
+   "descricao": "Vodka nacional, cachaça branca, limão, xarope e espuma de gengibre",
+   "categoria": "Drinks Autorais",
+   "ordemCategoria": 13,
+   "precoCents": 3400,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "birita-da-pata",
+   "nome": "Birita da Pata",
+   "descricao": null,
+   "categoria": "Drinks Autorais",
+   "ordemCategoria": 13,
+   "precoCents": 1800,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "long-island",
+   "nome": "Long Island",
+   "descricao": "Tequila, rum, vodka, triple sec, limão, gelo e pepsi",
+   "categoria": "Drinks Autorais",
+   "ordemCategoria": 13,
+   "precoCents": 2900,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "pato-lemonade",
+   "nome": "Pato Lemonade",
+   "descricao": "Tequila, suco de limão, soda e gelo",
+   "categoria": "Drinks Autorais",
+   "ordemCategoria": 13,
+   "precoCents": 2500,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "caipi-2-limoes-2",
+   "nome": "Caipi 2 Limões",
+   "descricao": "Limão taiti, siciliano e cravo, cachaça prata, xarope simples e gelo",
+   "categoria": "Drinks Autorais",
+   "ordemCategoria": 13,
+   "precoCents": 2400,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "dose-amarula",
+   "nome": "Dose Amarula",
+   "descricao": null,
+   "categoria": "Doses",
+   "ordemCategoria": 14,
+   "precoCents": 1800,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "dose-red-label",
+   "nome": "Dose Red Label",
+   "descricao": null,
+   "categoria": "Doses",
+   "ordemCategoria": 14,
+   "precoCents": 1800,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "dose-tanqueray",
+   "nome": "Dose Tanqueray",
+   "descricao": null,
+   "categoria": "Doses",
+   "ordemCategoria": 14,
+   "precoCents": 1950,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "dose-cachaca-amada-prata",
+   "nome": "Dose Cachaça Amada Prata",
+   "descricao": null,
+   "categoria": "Doses",
+   "ordemCategoria": 14,
+   "precoCents": 900,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "dose-cachaca-amada-ouro",
+   "nome": "Dose Cachaça Amada Ouro",
+   "descricao": null,
+   "categoria": "Doses",
+   "ordemCategoria": 14,
+   "precoCents": 1200,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "dose-licor-43",
+   "nome": "Dose Licor 43",
+   "descricao": null,
+   "categoria": "Doses",
+   "ordemCategoria": 14,
+   "precoCents": 2500,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "dose-absolut",
+   "nome": "Dose Absolut",
+   "descricao": null,
+   "categoria": "Doses",
+   "ordemCategoria": 14,
+   "precoCents": 1800,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "dose-ballantines",
+   "nome": "Dose Ballantines",
+   "descricao": null,
+   "categoria": "Doses",
+   "ordemCategoria": 14,
+   "precoCents": 1700,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "dose-beefeater",
+   "nome": "Dose Beefeater",
+   "descricao": null,
+   "categoria": "Doses",
+   "ordemCategoria": 14,
+   "precoCents": 1950,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "dose-black-label",
+   "nome": "Dose Black Label",
+   "descricao": null,
+   "categoria": "Doses",
+   "ordemCategoria": 14,
+   "precoCents": 2500,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "dose-campari",
+   "nome": "Dose Campari",
+   "descricao": null,
+   "categoria": "Doses",
+   "ordemCategoria": 14,
+   "precoCents": 1200,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "dose-jack-daniels",
+   "nome": "Dose Jack Daniels",
+   "descricao": null,
+   "categoria": "Doses",
+   "ordemCategoria": 14,
+   "precoCents": 2300,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "dose-tequila-envelhecida",
+   "nome": "Dose Tequila Envelhecida",
+   "descricao": null,
+   "categoria": "Doses",
+   "ordemCategoria": 14,
+   "precoCents": 2400,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "dose-tequila-prata",
+   "nome": "Dose Tequila Prata",
+   "descricao": null,
+   "categoria": "Doses",
+   "ordemCategoria": 14,
+   "precoCents": 2400,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "dose-de-licor-cointreau",
+   "nome": "Dose de Licor Cointreau",
+   "descricao": null,
+   "categoria": "Doses",
+   "ordemCategoria": 14,
+   "precoCents": 2500,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "dose-de-old-parr",
+   "nome": "Dose De Old Parr",
+   "descricao": null,
+   "categoria": "Doses",
+   "ordemCategoria": 14,
+   "precoCents": 1800,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "dose-de-whisky-chivas-regal",
+   "nome": "Dose De Whisky Chivas Regal",
+   "descricao": null,
+   "categoria": "Doses",
+   "ordemCategoria": 14,
+   "precoCents": 1800,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "garrafa-garrafa-absolut-1l",
+   "nome": "Garrafa Absolut 1L",
+   "descricao": null,
+   "categoria": "Garrafas",
+   "ordemCategoria": 15,
+   "precoCents": 21000,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "garrafa-garrafa-black-label",
+   "nome": "Garrafa Black Label",
+   "descricao": null,
+   "categoria": "Garrafas",
+   "ordemCategoria": 15,
+   "precoCents": 27500,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "garrafa-garrafa-chivas-regal-12-anos",
+   "nome": "Garrafa Chivas Regal 12 Anos",
+   "descricao": null,
+   "categoria": "Garrafas",
+   "ordemCategoria": 15,
+   "precoCents": 24600,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "garrafa-garrafa-gin-beefeater",
+   "nome": "Garrafa Gin Beefeater",
+   "descricao": null,
+   "categoria": "Garrafas",
+   "ordemCategoria": 15,
+   "precoCents": 22500,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "garrafa-garrafa-gin-beefeater-pink",
+   "nome": "Garrafa Gin Beefeater Pink",
+   "descricao": null,
+   "categoria": "Garrafas",
+   "ordemCategoria": 15,
+   "precoCents": 22500,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "garrafa-garrafa-gin-nacional-aviator",
+   "nome": "Garrafa Gin Nacional Aviator",
+   "descricao": null,
+   "categoria": "Garrafas",
+   "ordemCategoria": 15,
+   "precoCents": 18000,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "garrafa-garrafa-gin-tanqueray",
+   "nome": "Garrafa Gin Tanqueray",
+   "descricao": null,
+   "categoria": "Garrafas",
+   "ordemCategoria": 15,
+   "precoCents": 22500,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "garrafa-garrafa-jack-daniels",
+   "nome": "Garrafa Jack Daniels",
+   "descricao": null,
+   "categoria": "Garrafas",
+   "ordemCategoria": 15,
+   "precoCents": 26600,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "garrafa-garrafa-jim-beam",
+   "nome": "Garrafa Jim Beam",
+   "descricao": null,
+   "categoria": "Garrafas",
+   "ordemCategoria": 15,
+   "precoCents": 24500,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "garrafa-garrafa-tequila-jose-cuervo-ouro",
+   "nome": "Garrafa Tequila Jose Cuervo Ouro",
+   "descricao": null,
+   "categoria": "Garrafas",
+   "ordemCategoria": 15,
+   "precoCents": 21500,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "garrafa-garrafa-tequila-jose-cuervo-prata",
+   "nome": "Garrafa Tequila Jose Cuervo Prata",
+   "descricao": null,
+   "categoria": "Garrafas",
+   "ordemCategoria": 15,
+   "precoCents": 21500,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "garrafa-garrafa-tequila-sombrero-negro-ouro",
+   "nome": "Garrafa Tequila Sombrero Negro Ouro",
+   "descricao": null,
+   "categoria": "Garrafas",
+   "ordemCategoria": 15,
+   "precoCents": 17000,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "garrafa-garrafa-tequila-sombrero-negro-prata",
+   "nome": "Garrafa Tequila Sombrero Negro Prata",
+   "descricao": null,
+   "categoria": "Garrafas",
+   "ordemCategoria": 15,
+   "precoCents": 17000,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "suco-de-laranja-copo",
+   "nome": "Suco de Laranja (copo)",
+   "descricao": "Copo ou jarra",
+   "categoria": "Sucos",
+   "ordemCategoria": 16,
+   "precoCents": 1050,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "suco-de-laranja-jarra",
+   "nome": "Suco de Laranja (jarra)",
+   "descricao": "Copo ou jarra",
+   "categoria": "Sucos",
+   "ordemCategoria": 16,
+   "precoCents": 2150,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "suco-de-limao-copo",
+   "nome": "Suco de Limão (copo)",
+   "descricao": "Copo ou jarra",
+   "categoria": "Sucos",
+   "ordemCategoria": 16,
+   "precoCents": 1050,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "suco-de-limao-jarra",
+   "nome": "Suco de Limão (jarra)",
+   "descricao": "Copo ou jarra",
+   "categoria": "Sucos",
+   "ordemCategoria": 16,
+   "precoCents": 2150,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "suco-de-morango-copo",
+   "nome": "Suco de Morango (copo)",
+   "descricao": "Copo ou jarra",
+   "categoria": "Sucos",
+   "ordemCategoria": 16,
+   "precoCents": 1200,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "suco-de-morango-jarra",
+   "nome": "Suco de Morango (jarra)",
+   "descricao": "Copo ou jarra",
+   "categoria": "Sucos",
+   "ordemCategoria": 16,
+   "precoCents": 2200,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "suco-de-limao-siciliano",
+   "nome": "Suco de Limão Siciliano",
+   "descricao": "Sem variação",
+   "categoria": "Sucos",
+   "ordemCategoria": 16,
+   "precoCents": 890,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "agua-mineral",
+   "nome": "Água Mineral",
+   "descricao": null,
+   "categoria": "Não Alcoólicos",
+   "ordemCategoria": 17,
+   "precoCents": 560,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "agua-mineral-com-gas",
+   "nome": "Água Mineral com Gás",
+   "descricao": null,
+   "categoria": "Não Alcoólicos",
+   "ordemCategoria": 17,
+   "precoCents": 600,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "agua-tonica",
+   "nome": "Água Tônica",
+   "descricao": null,
+   "categoria": "Não Alcoólicos",
+   "ordemCategoria": 17,
+   "precoCents": 990,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "guarana-lata",
+   "nome": "Guaraná Lata",
+   "descricao": null,
+   "categoria": "Não Alcoólicos",
+   "ordemCategoria": 17,
+   "precoCents": 990,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "guarana-zero",
+   "nome": "Guaraná Zero",
+   "descricao": null,
+   "categoria": "Não Alcoólicos",
+   "ordemCategoria": 17,
+   "precoCents": 990,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "pepsi-lata",
+   "nome": "Pepsi Lata",
+   "descricao": null,
+   "categoria": "Não Alcoólicos",
+   "ordemCategoria": 17,
+   "precoCents": 990,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "pepsi-zero",
+   "nome": "Pepsi Zero",
+   "descricao": null,
+   "categoria": "Não Alcoólicos",
+   "ordemCategoria": 17,
+   "precoCents": 990,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "redbull",
+   "nome": "Redbull",
+   "descricao": null,
+   "categoria": "Não Alcoólicos",
+   "ordemCategoria": 17,
+   "precoCents": 1500,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "sumo-de-limao",
+   "nome": "Sumo de Limão",
+   "descricao": null,
+   "categoria": "Não Alcoólicos",
+   "ordemCategoria": 17,
+   "precoCents": 150,
+   "estacao": "BAR",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  },
+  {
+   "id": "pato-hour",
+   "nome": "Pato Hour",
+   "descricao": "Valor único para consumir por 3 horas os itens listados: chope Brahma, caipiroskas (limão e morango), caipirinha, coxinha de frango com requeijão, pastel de costela (gorgonzola e requeijão), linguiça de costela e batata frita",
+   "categoria": "Pato Hour",
+   "ordemCategoria": 18,
+   "precoCents": 9990,
+   "estacao": "COZINHA",
+   "perfisIncluso": [],
+   "maxPorPessoaRodizio": null
+  }
+ ]
+}

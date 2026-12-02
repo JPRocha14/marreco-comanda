@@ -1,0 +1,15 @@
+# Um único serviço: a API NestJS entrega também as telas (build do Expo web).
+# O banco é um Postgres no Neon; cole a connection string em DATABASE_URL no painel do Render.
+services:
+  - type: web
+    name: marreco-comanda
+    runtime: node
+    plan: free
+    buildCommand: cd web && npm ci && npx expo export --platform web && cd ../backend && npm ci && npm run build
+    startCommand: cd backend && npm run start:render
+    healthCheckPath: /api/saude
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: PUBLIC_URL
+        sync: false   # ex.: https://marreco-comanda.onrender.com (usado no QR)
