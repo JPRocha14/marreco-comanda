@@ -252,7 +252,15 @@ function Lancar({ c, depois }: { c: ComandaDetalhada; depois: () => void }) {
   const [car, setCar] = useState<Record<string, number>>({});
   const [msg, setMsg] = useState<string | null>(null);
   const [conf, setConf] = useState(false);
-  useEffect(() => { pos.cardapio(c.id).then((r) => { setCard(r); setCat(r.rodizio.secoes.length ? '__rodizio' : r.categorias[0]?.nome ?? ''); }).catch((e) => setMsg(e.message)); }, [c.id]);
+  // o cardápio depende do rodízio de cada pessoa: recarrega sempre que isso muda
+  const tipos = c.pessoasLista.map((p) => p.perfilId ?? '-').join('|');
+  useEffect(() => {
+    pos.cardapio(c.id).then((r) => {
+      setCard(r);
+      setCar({}); // itens escolhidos antes podem ter mudado de "incluso" para pago (ou o contrário)
+      setCat((atual) => (atual === '__rodizio' && r.rodizio.secoes.length > 0) || r.categorias.some((x) => x.nome === atual) ? atual : r.rodizio.secoes.length ? '__rodizio' : r.categorias[0]?.nome ?? '');
+    }).catch((e) => setMsg(e.message));
+  }, [c.id, tipos]);
   const itens = useMemo(() => new Map((card?.categorias ?? []).flatMap((x) => x.itens).map((i) => [i.id, i] as const)), [card]);
   const total = Object.values(car).reduce((s, q) => s + q, 0);
   const naLeva = Object.entries(car).reduce((s, [id, q]) => s + (itens.get(id)?.incluso ? q : 0), 0);
@@ -273,7 +281,7 @@ function Lancar({ c, depois }: { c: ComandaDetalhada; depois: () => void }) {
   const lista: ItemCardapio[] = q ? [...itens.values()].filter((i) => i.nome.toLowerCase().includes(q)) : cat === '__rodizio' ? card.rodizio.secoes.flatMap((s) => s.itens) : card.categorias.find((x) => x.nome === cat)?.itens ?? [];
   return (
     <>
-      <Text style={{ color: cor.suave }}>{vagas === 1 ? '1 vaga' : `${vagas} vagas`} do rodízio livre{vagas === 1 ? '' : 's'} · mesmas regras do cliente.</Text>
+      {c.estado.leva.limite > 0 ? <Text style={{ color: cor.suave }}>{vagas === 1 ? '1 vaga' : `${vagas} vagas`} do rodízio livre{vagas === 1 ? '' : 's'} · mesmas regras do cliente.</Text> : null}
       <TextInput value={busca} onChangeText={setBusca} placeholder="Buscar item" placeholderTextColor={cor.suave} style={{ backgroundColor: cor.cartao, borderWidth: 1, borderColor: cor.linha, borderRadius: 12, padding: 10, color: cor.tinta }} />
       {!q ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
