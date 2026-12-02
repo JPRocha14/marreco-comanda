@@ -32,4 +32,4 @@ Leva = 4 itens × pessoas · próxima leva liberada quando a cozinha marca "saiu
 Cada ação grava uma linha em `Evento` (qr_escaneado, validacao_ok/erro, leva_enviada, item_fora_enviado, pedido_recusado, pedido_confirmado, pedido_saiu, conta_consultada) com mesa, comanda, tela e horário. Sem painel e sem dado pessoal; base para o plano de dados pós-MVP.
 
 ## Pendências
-Logo e cores oficiais (tema provisório em `web/src/theme.ts`) · nomes dos 4 pastéis doces (provisórios) · duração do bloqueio · se "saiu" libera a próxima leva · hospedagem (`render.yaml` pronto; Neon para o banco).
+nomes dos 4 pastéis doces (provisórios) · duração do bloqueio · se "saiu" libera a próxima leva · hospedagem (`render.yaml` pronto; Neon para o banco).
